@@ -319,9 +319,11 @@ onMounted(async () => {
 
           <template v-for="g in groups" :key="g.id">
             <div class="tl-group-head" :style="{ gridColumn: '1 / -1', gridRow: (groupRow(g) + 2) + '' }" @click="toggleGroup(g.id)">
-              <el-icon class="tl-group-arrow"><ArrowDown v-if="!g.collapsed" /><ArrowRight v-else /></el-icon>
-              <span class="tl-group-name">{{ g.name }}</span>
-              <span class="tl-group-meta">{{ g.count }} 个里程碑 · {{ g.span }}</span>
+              <div class="tl-group-head-inner">
+                <el-icon class="tl-group-arrow"><ArrowDown v-if="!g.collapsed" /><ArrowRight v-else /></el-icon>
+                <span class="tl-group-name">{{ g.name }}</span>
+                <span class="tl-group-meta">{{ g.count }} 个里程碑 · {{ g.span }}</span>
+              </div>
             </div>
             <template v-for="(m, mi) in (g.collapsed ? [] : g.items)" :key="m.id">
               <div class="tl-name tl-name-in-group" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: '1', gridRow: (groupRow(g) + mi + 3) + '' }" @click="openDetail(m)">
@@ -423,13 +425,14 @@ onMounted(async () => {
 }
 .ms-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ms-count { color: #909399; font-size: 12px; margin-left: auto; }
-.tl-group-head { position: sticky; left: 0; z-index: 7; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: linear-gradient(90deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-top: 1px solid #dbe6f7; font-size: 12px; color: #1f3a5f; cursor: pointer; user-select: none; }
+.tl-group-head { position: relative; z-index: 7; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: linear-gradient(90deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-top: 1px solid #dbe6f7; font-size: 12px; color: #1f3a5f; cursor: pointer; user-select: none; }
+.tl-group-head-inner { position: sticky; left: 12px; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 280px); }
 .tl-group-head:hover { background: #e8f0fe; }
 .tl-group-name { font-weight: 700; }
 .tl-group-meta { color: #8a94a6; font-size: 11px; }
 .tl-group-arrow { font-size: 12px; color: #6b7280; }
 .tl-name-in-group { border-left: 3px solid #409eff; }
-.tl-colgroup-head { display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; background: linear-gradient(180deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-right: 1px solid #dbe6f7; font-size: 12px; font-weight: 700; color: #1f3a5f; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-colgroup-head { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; background: linear-gradient(180deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-right: 1px solid #dbe6f7; font-size: 12px; font-weight: 700; color: #1f3a5f; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-colgroup-head:hover { background: #e8f0fe; }
 .tl-colhead-in-group { border-top: 3px solid #409eff; }
 .timeline-legend { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; font-size: 12px; color: #6b7280; }
