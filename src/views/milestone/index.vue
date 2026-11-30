@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Flag, Sort, WarningFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ArrowRight, Flag, Sort, WarningFilled } from '@element-plus/icons-vue'
 import { useMilestoneStore } from '@/stores/milestoneStore'
 import { useProjectStore } from '@/stores/projectStore'
 import { useTaskStore } from '@/stores/taskStore'
@@ -55,8 +55,43 @@ const all = computed(() => {
 })
 
 // 坐标轴固定用全量数据：筛选只控制内容显示，不改变行数/列数/日期范围
-const lanes = computed(() => [...all.value]
+// 泳道按项目分组：组顺序沿用项目列表，组内按日期排；折叠只影响可见性，不改数据
+const collapsed = ref(new Set())
+const sortedLanes = computed(() => [...all.value]
   .sort((a, b) => (a.startDate || a.dueDate || '9999').localeCompare(b.startDate || b.dueDate || '9999')))
+const groups = computed(() => {
+  const order = new Map((projectStore.projectList || []).map((p, i) => [p.id, i]))
+  const map = new Map()
+  for (const m of sortedLanes.value) {
+    if (!map.has(m.projectId)) map.set(m.projectId, [])
+    map.get(m.projectId).push(m)
+  }
+  return [...map.entries()]
+    .sort((a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99))
+    .map(([id, items]) => {
+      const dates = items.flatMap((m) => [m.startDate, m.dueDate, planEnd(m), m.commitment?.dueDate].filter(Boolean)).sort()
+      return {
+        id,
+        name: projectName(id),
+        count: items.length,
+        span: dates.length ? dates[0] + ' → ' + dates[dates.length - 1] : '—',
+        items,
+        collapsed: collapsed.value.has(id)
+      }
+    })
+})
+const toggleGroup = (id) => {
+  const next = new Set(collapsed.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  collapsed.value = next
+}
+// 组头占位：每个组占 1 个组头行；横轴时间时行号 = 前面所有(组头+可见里程碑)数
+const groupRow = (g) => groups.value.slice(0, groups.value.indexOf(g)).reduce((n, x) => n + 1 + (x.collapsed ? 0 : x.items.length), 0)
+const groupCol = (g) => groups.value.slice(0, groups.value.indexOf(g)).reduce((n, x) => n + (x.collapsed ? 1 : x.items.length), 0)
+const totalRowCount = computed(() => groups.value.reduce((n, x) => n + 1 + (x.collapsed ? 0 : x.items.length), 0))
+const totalColCount = computed(() => groups.value.reduce((n, x) => n + (x.collapsed ? 1 : x.items.length), 0))
+// 保留原 lanes 供坐标轴与统计使用（全量、按日期）
+const lanes = computed(() => sortedLanes.value)
 const isMatched = (m) => (statusFilter.value === 'all' || m.status === statusFilter.value)
   && (!keyword.value.trim() || (m.title + ' ' + (m.desc || '')).toLowerCase().includes(keyword.value.toLowerCase()))
 const matchedCount = computed(() => lanes.value.filter(isMatched).length)
@@ -239,8 +274,8 @@ onMounted(async () => {
     <div class="ms-head">
       <div>
         <h2>里程碑看板</h2>
-        <p v-if="!swapped">横轴是时间，纵轴是每个里程碑一条泳道；色块长度是计划工期，颜色是状态，白色竖线是承诺截止。点色块看子任务。</p>
-        <p v-else>横轴是每个里程碑，纵轴是时间；色块高度是计划工期，颜色是状态，横线是承诺截止。点色块看子任务。</p>
+        <p v-if="!swapped">横轴是时间，纵轴按项目分组泳道（点组头折叠）；色块长度是计划工期，颜色是状态，白色竖线是承诺截止。点色块看子任务。</p>
+        <p v-else>横轴按项目分组泳道（点组头折叠），纵轴是时间；色块高度是计划工期，颜色是状态，横线是承诺截止。点色块看子任务。</p>
       </div>
       <div class="ms-head-actions">
         <el-button @click="axis = swapped ? 'time-x' : 'ms-x'"><el-icon><Sort /></el-icon>{{ swapped ? '横轴改为时间' : '横轴改为里程碑' }}</el-button>
@@ -282,46 +317,68 @@ onMounted(async () => {
             <span>{{ d.label }}</span><small>周{{ d.weekday }}</small>
           </div>
 
-          <template v-for="(m, mi) in lanes" :key="m.id">
-            <div class="tl-name" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: '1', gridRow: (mi + 2) + '' }" @click="openDetail(m)">
-              <div class="tl-name-title"><el-icon><Flag /></el-icon>{{ m.title }}</div>
-              <div class="tl-name-sub">{{ doneCount(m) }}/{{ taskCount(m) }} 子任务 · {{ ownerName(m.owner) }} · 工期 {{ m.duration || 1 }} 天</div>
+          <template v-for="g in groups" :key="g.id">
+            <div class="tl-group-head" :style="{ gridColumn: '1 / -1', gridRow: (groupRow(g) + 2) + '' }" @click="toggleGroup(g.id)">
+              <el-icon class="tl-group-arrow"><ArrowDown v-if="!g.collapsed" /><ArrowRight v-else /></el-icon>
+              <span class="tl-group-name">{{ g.name }}</span>
+              <span class="tl-group-meta">{{ g.count }} 个里程碑 · {{ g.span }}</span>
             </div>
-            <div v-for="d in timeline.days" :key="m.id + d.date" class="tl-cell" :class="{ 'is-today': d.isToday, 'is-filtered': !isMatched(m) }" :style="{ gridColumn: timeline.days.indexOf(d) + 2 + '', gridRow: (mi + 2) + '' }"></div>
-            <div class="tl-bar-wrap" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: '2 / span ' + timeline.days.length, gridRow: (mi + 2) + '' }">
-              <div class="tl-bar" :style="barStyle(m)" @click="openDetail(m)" :title="m.title + '（计划工期 ' + (m.duration || 1) + ' 天）'">
-                <span class="tl-bar-text">{{ m.title }}</span>
-                <el-tag v-if="isOverdue(m)" type="danger" size="small" class="tl-overdue">逾期</el-tag>
+            <template v-for="(m, mi) in (g.collapsed ? [] : g.items)" :key="m.id">
+              <div class="tl-name tl-name-in-group" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: '1', gridRow: (groupRow(g) + mi + 3) + '' }" @click="openDetail(m)">
+                <div class="tl-name-title"><el-icon><Flag /></el-icon>{{ m.title }}</div>
+                <div class="tl-name-sub">{{ doneCount(m) }}/{{ taskCount(m) }} 子任务 · {{ ownerName(m.owner) }} · 工期 {{ m.duration || 1 }} 天</div>
               </div>
-              <div class="tl-deadline" :style="{ left: deadlineLeft(m) }" :title="'承诺截止：' + (m.commitment?.dueDate || m.dueDate || '—')"></div>
-            </div>
+              <div v-for="d in timeline.days" :key="m.id + d.date" class="tl-cell" :class="{ 'is-today': d.isToday, 'is-filtered': !isMatched(m) }" :style="{ gridColumn: timeline.days.indexOf(d) + 2 + '', gridRow: (groupRow(g) + mi + 3) + '' }"></div>
+              <div class="tl-bar-wrap" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: '2 / span ' + timeline.days.length, gridRow: (groupRow(g) + mi + 3) + '' }">
+                <div class="tl-bar" :style="barStyle(m)" @click="openDetail(m)" :title="m.title + '（计划工期 ' + (m.duration || 1) + ' 天）'">
+                  <span class="tl-bar-text">{{ m.title }}</span>
+                  <el-tag v-if="isOverdue(m)" type="danger" size="small" class="tl-overdue">逾期</el-tag>
+                </div>
+                <div class="tl-deadline" :style="{ left: deadlineLeft(m) }" :title="'承诺截止：' + (m.commitment?.dueDate || m.dueDate || '—')"></div>
+              </div>
+            </template>
           </template>
 
           <div v-if="timeline.todayIndex >= 0" class="tl-today-line"
-            :style="{ gridColumn: (timeline.todayIndex + 2) + '', gridRow: '2 / span ' + lanes.length }"></div>
+            :style="{ gridColumn: (timeline.todayIndex + 2) + '', gridRow: '2 / span ' + totalRowCount }"></div>
         </div>
       </div>
       <div v-else class="timeline-scroll">
-        <div class="timeline-grid" :style="{ gridTemplateColumns: '96px repeat(' + lanes.length + ', ' + MS_COL_W + 'px)' }">
-          <div class="tl-corner" style="grid-column:1;grid-row:1">时间 / 里程碑</div>
-          <div v-for="(m, mi) in lanes" :key="'h' + m.id" class="tl-colhead" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: (mi + 2) + '', gridRow: '1' }" @click="openDetail(m)">
-            <div class="tl-colhead-title"><el-icon><Flag /></el-icon>{{ m.code || m.title }}</div>
-            <div class="tl-colhead-sub">{{ m.title }}</div>
-          </div>
-          <template v-for="(d, di) in timeline.days" :key="d.date">
-            <div class="tl-rowhead" :class="{ 'is-today': d.isToday }" :style="{ gridColumn: '1', gridRow: (di + 2) + '' }">{{ d.label }}<small>周{{ d.weekday }}</small></div>
-            <div v-for="m in lanes" :key="m.id + d.date" class="tl-cell" :class="{ 'is-today': d.isToday, 'is-filtered': !isMatched(m) }" :style="{ gridColumn: lanes.indexOf(m) + 2 + '', gridRow: (di + 2) + '' }"></div>
-          </template>
-          <template v-for="(m, mi) in lanes" :key="'b' + m.id">
-            <div class="tl-bar-wrap-v" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: (mi + 2) + '', gridRow: '2 / span ' + timeline.days.length }">
-              <div class="tl-bar-v" :style="barStyleV(m)" @click="openDetail(m)" :title="m.title + '（计划工期 ' + (m.duration || 1) + ' 天）'">
-                <span class="tl-bar-v-text">{{ m.title }}</span>
-                <el-tag v-if="isOverdue(m)" type="danger" size="small" class="tl-overdue">逾期</el-tag>
-              </div>
-              <div class="tl-deadline-v" :style="{ top: deadlineTop(m) }" :title="'承诺截止：' + (m.commitment?.dueDate || m.dueDate || '—')"></div>
+        <div class="timeline-grid" :style="{ gridTemplateColumns: '96px repeat(' + totalColCount + ', ' + MS_COL_W + 'px)' }">
+          <div class="tl-corner" style="grid-column:1;grid-row:1 / span 2">时间 / 里程碑</div>
+          <template v-for="g in groups" :key="'hg' + g.id">
+            <div class="tl-colgroup-head" :style="{ gridColumn: (groupCol(g) + 2) + ' / span ' + (g.collapsed ? 1 : g.count) + '', gridRow: '1' }" @click="toggleGroup(g.id)">
+              <el-icon class="tl-group-arrow"><ArrowDown v-if="!g.collapsed" /><ArrowRight v-else /></el-icon>
+              {{ g.name }} · {{ g.count }} 个里程碑
             </div>
+            <template v-for="(m, mi) in (g.collapsed ? [] : g.items)" :key="'h' + m.id">
+              <div class="tl-colhead tl-colhead-in-group" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: (groupCol(g) + mi + 2) + '', gridRow: '2' }" @click="openDetail(m)">
+                <div class="tl-colhead-title"><el-icon><Flag /></el-icon>{{ m.code || m.title }}</div>
+                <div class="tl-colhead-sub">{{ m.title }}</div>
+              </div>
+            </template>
           </template>
-          <div v-if="timeline.todayIndex >= 0" class="tl-today-line-v" :style="{ gridColumn: '2 / span ' + lanes.length, gridRow: (timeline.todayIndex + 2) + '' }"></div>
+          <template v-for="(d, di) in timeline.days" :key="d.date">
+            <div class="tl-rowhead" :class="{ 'is-today': d.isToday }" :style="{ gridColumn: '1', gridRow: (di + 3) + '' }">{{ d.label }}<small>周{{ d.weekday }}</small></div>
+            <template v-for="g in groups" :key="'cg' + g.id">
+              <template v-for="(m, mi) in (g.collapsed ? [] : g.items)" :key="m.id + d.date">
+                <div class="tl-cell" :class="{ 'is-today': d.isToday, 'is-filtered': !isMatched(m) }" :style="{ gridColumn: (groupCol(g) + mi + 2) + '', gridRow: (di + 3) + '' }"></div>
+              </template>
+            </template>
+          </template>
+          <template v-for="g in groups" :key="'bg' + g.id">
+            <template v-for="(m, mi) in (g.collapsed ? [] : g.items)" :key="'b' + m.id">
+              <div class="tl-bar-wrap-v" :class="{ 'is-filtered': !isMatched(m) }" :style="{ gridColumn: (groupCol(g) + mi + 2) + '', gridRow: '3 / span ' + timeline.days.length }">
+                <div class="tl-bar-v" :style="barStyleV(m)" @click="openDetail(m)" :title="m.title + '（计划工期 ' + (m.duration || 1) + ' 天）'">
+                  <span class="tl-bar-v-text">{{ m.title }}</span>
+                  <el-tag v-if="isOverdue(m)" type="danger" size="small" class="tl-overdue">逾期</el-tag>
+                </div>
+                <div class="tl-deadline-v" :style="{ top: deadlineTop(m) }" :title="'承诺截止：' + (m.commitment?.dueDate || m.dueDate || '—')"></div>
+              </div>
+            </template>
+          </template>
+          <div v-if="timeline.todayIndex >= 0" class="tl-today-line-v"
+            :style="{ gridColumn: '2 / span ' + totalColCount, gridRow: (timeline.todayIndex + 3) + '' }"></div>
         </div>
       </div>
     </div>
@@ -366,6 +423,15 @@ onMounted(async () => {
 }
 .ms-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ms-count { color: #909399; font-size: 12px; margin-left: auto; }
+.tl-group-head { position: sticky; left: 0; z-index: 7; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; background: linear-gradient(90deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-top: 1px solid #dbe6f7; font-size: 12px; color: #1f3a5f; cursor: pointer; user-select: none; }
+.tl-group-head:hover { background: #e8f0fe; }
+.tl-group-name { font-weight: 700; }
+.tl-group-meta { color: #8a94a6; font-size: 11px; }
+.tl-group-arrow { font-size: 12px; color: #6b7280; }
+.tl-name-in-group { border-left: 3px solid #409eff; }
+.tl-colgroup-head { display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; background: linear-gradient(180deg, #f0f5ff, #f7f9fc); border-bottom: 1px solid #dbe6f7; border-right: 1px solid #dbe6f7; font-size: 12px; font-weight: 700; color: #1f3a5f; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-colgroup-head:hover { background: #e8f0fe; }
+.tl-colhead-in-group { border-top: 3px solid #409eff; }
 .timeline-legend { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; font-size: 12px; color: #6b7280; }
 .legend-item { display: inline-flex; align-items: center; gap: 5px;
   i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
