@@ -9,6 +9,7 @@ import { useMemberStore } from '@/stores/memberStore'
 import { useUserStore } from '@/stores/userStore'
 import { TASK_STATUS_LABEL, PRIORITY_ORDER } from '@/constants/status'
 import { isTaskOverdue, buildMyTaskBuckets } from '@/utils/my-tasks'
+import { getDueLevel } from '@/utils/due'
 import { isAdmin as isAdminUser, canManageProject } from '@/utils/permissions'
 import DueBadge from '@/components/DueBadge.vue'
 import TaskDrawer from '@/views/task/components/TaskDrawer.vue'
@@ -29,10 +30,17 @@ const SCOPES = [
     { value: 'all', label: '全部', hint: '本人该做的三类事务合起来看' },
     { value: 'mine', label: '我负责的', hint: '指派给我、还没验收完的任务' },
     { value: 'review', label: '待我验收', hint: '别人提交了、等我点头的' },
-    { value: 'created', label: '我建的待认领', hint: '我创建但还没人接的' },
-    { value: 'overdue', label: '逾期', hint: '三类事务里已过截止日的任务' }
+    { value: 'created', label: '我建的待认领', hint: '我创建但还没人接的' }
+]
+// 第一道筛选：轻重缓急。用 getDueLevel 的现成分级，不另设阈值
+const URGENCIES = [
+    { value: 'all', label: '全部事项', hint: '不按紧急度筛，看当前归属下的所有任务' },
+    { value: 'now', label: '立即处理', hint: '已逾期或 0~2 天内到期（红）' },
+    { value: 'plan', label: '计划安排', hint: '3~4 天内到期（黄）' },
+    { value: 'later', label: '有空再做', hint: '5 天以上或无截止日期（绿/灰）' }
 ]
 const scope = ref('all')
+const urgency = ref('all')
 const keyword = ref('')
 const priorityFilter = ref('all')
 const statusFilter = ref('all')
@@ -84,13 +92,23 @@ const summary = computed(() => {
         doing: mine.filter((t) => t.status === 'doing').length,
         review: review.length,
         created: created.length,
-        overdue: buckets.value.overdue.length
+        overdue: buckets.value.overdue.length,
+        now: buckets.value.all.filter((t) => ['overdue', 'urgent'].includes(getDueLevel(t.dueDate, t.status)?.level)).length,
+        plan: buckets.value.all.filter((t) => getDueLevel(t.dueDate, t.status)?.level === 'soon').length,
+        later: buckets.value.all.filter((t) => !['overdue', 'urgent', 'soon'].includes(getDueLevel(t.dueDate, t.status)?.level)).length
     }
 })
 
+const urgencyOf = (t) => {
+    const level = getDueLevel(t.dueDate, t.status)?.level
+    if (level === 'overdue' || level === 'urgent') return 'now'
+    if (level === 'soon') return 'plan'
+    return 'later'
+}
 const scopedTasks = computed(() => {
-    const list = buckets.value[scope.value] || []
+    const list = overdueView.value ? buckets.value.overdue : (buckets.value[scope.value] || [])
     return list.filter((t) => {
+        if (urgency.value !== 'all' && urgencyOf(t) !== urgency.value) return false
         if (priorityFilter.value !== 'all' && t.priority !== priorityFilter.value) return false
         if (statusFilter.value !== 'all' && t.status !== statusFilter.value) return false
         if (!showDone.value && (t.status === 'done' || t.status === 'accepted')) return false
@@ -140,9 +158,15 @@ const locateOnBoard = (row) => {
     })
 }
 
+const overdueView = ref(false) // 告警条进入的「逾期视图」：只看三类事务里真正逾期的任务
 const scopeHint = computed(() => SCOPES.find((s) => s.value === scope.value)?.hint || '')
 // 「全部」视图下五张卡全部高亮，表示当前展示的是它们的并集
 const cardActive = (key) => scope.value === 'all' || scope.value === key
+const urgencyActive = (key) => urgency.value === 'all' || urgency.value === key
+const showOverdueView = () => { overdueView.value = true; scope.value = 'all'; urgency.value = 'all' }
+const leaveOverdueView = () => { overdueView.value = false }
+const onScopeChange = (v) => { overdueView.value = false; scope.value = v }
+const onUrgencyChange = (v) => { overdueView.value = false; urgency.value = v }
 
 onMounted(async () => {
     loading.value = true
@@ -178,45 +202,44 @@ onMounted(async () => {
             </div>
         </header>
 
-        <!-- 五张事务卡：全部放第一位，点一下切到对应归属 -->
+        <!-- 逾期告警条：独立于筛选，醒目提醒；点击直达逾期视图 -->
+        <button v-if="summary.overdue" type="button" class="overdue-alert" @click="showOverdueView">
+            <el-icon><WarningFilled /></el-icon>
+            <strong>{{ summary.overdue }} 条已逾期</strong>
+            <span>立即查看 →</span>
+        </button>
+
+        <!-- 第一道筛选：轻重缓急（getDueLevel 分级） -->
         <section class="scope-cards">
-            <button type="button" class="scope-card tone-all" :class="{ active: cardActive('all') }"
-                @click="scope = 'all'">
-                <span class="sc-label">全部</span>
+            <button type="button" class="scope-card tone-all" :class="{ active: urgencyActive('all') }"
+                @click="onUrgencyChange('all')">
+                <span class="sc-label">全部事项</span>
                 <span class="sc-value">{{ summary.all }}</span>
-                <span class="sc-foot">本人该做的三类合起来</span>
+                <span class="sc-foot">不按紧急度筛</span>
             </button>
-            <button type="button" class="scope-card" :class="{ active: cardActive('mine') }"
-                @click="scope = 'mine'">
-                <span class="sc-label">我负责的</span>
-                <span class="sc-value">{{ summary.mine }}</span>
-                <span class="sc-foot">其中进行中 {{ summary.doing }} 条</span>
+            <button type="button" class="scope-card tone-now" :class="{ active: urgencyActive('now') }"
+                @click="onUrgencyChange('now')">
+                <span class="sc-label">立即处理</span>
+                <span class="sc-value">{{ summary.now }}</span>
+                <span class="sc-foot">逾期 / 0~2 天内到期</span>
             </button>
-            <button type="button" class="scope-card tone-review" :class="{ active: cardActive('review') }"
-                @click="scope = 'review'">
-                <span class="sc-label">待我验收</span>
-                <span class="sc-value">{{ summary.review }}</span>
-                <span class="sc-foot">别人提交、等我点头</span>
+            <button type="button" class="scope-card tone-plan" :class="{ active: urgencyActive('plan') }"
+                @click="onUrgencyChange('plan')">
+                <span class="sc-label">计划安排</span>
+                <span class="sc-value">{{ summary.plan }}</span>
+                <span class="sc-foot">3~4 天内到期</span>
             </button>
-            <button type="button" class="scope-card tone-created" :class="{ active: cardActive('created') }"
-                @click="scope = 'created'">
-                <span class="sc-label">我建的待认领</span>
-                <span class="sc-value">{{ summary.created }}</span>
-                <span class="sc-foot">派下去了但没人接</span>
-            </button>
-            <button type="button" class="scope-card tone-overdue" :class="{ active: cardActive('overdue') }"
-                @click="scope = 'overdue'">
-                <span class="sc-label">
-                    <el-icon><WarningFilled /></el-icon>逾期
-                </span>
-                <span class="sc-value">{{ summary.overdue }}</span>
-                <span class="sc-foot">三类事务里已过截止日</span>
+            <button type="button" class="scope-card tone-later" :class="{ active: urgencyActive('later') }"
+                @click="onUrgencyChange('later')">
+                <span class="sc-label">有空再做</span>
+                <span class="sc-value">{{ summary.later }}</span>
+                <span class="sc-foot">5 天以上 / 无截止日期</span>
             </button>
         </section>
 
         <!-- 工具条 -->
         <section class="toolbar">
-            <el-radio-group v-model="scope" size="small">
+            <el-radio-group :model-value="scope" size="small" @update:model-value="onScopeChange">
                 <el-radio-button v-for="s in SCOPES" :key="s.value" :value="s.value">{{ s.label }}
                 </el-radio-button>
             </el-radio-group>
@@ -243,7 +266,10 @@ onMounted(async () => {
             </span>
         </section>
 
-        <p class="scope-hint">{{ scopeHint }}</p>
+        <p class="scope-hint">
+            <template v-if="overdueView">逾期视图 · 三类事务里已过截止日的任务 <el-button link type="primary" size="small" @click="leaveOverdueView">返回全部</el-button></template>
+            <template v-else>{{ scopeHint }} · {{ URGENCIES.find((u) => u.value === urgency)?.hint }}</template>
+        </p>
 
         <!-- 列表 -->
         <div v-loading="loading" class="list-wrap">
@@ -379,9 +405,31 @@ onMounted(async () => {
     }
 }
 
+.overdue-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 16px;
+    margin-bottom: 14px;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #f56c6c;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #fff1f0, #fff);
+    color: #b91c1c;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+
+    .el-icon { font-size: 18px; }
+    strong { font-size: 14px; }
+    span:last-child { margin-left: auto; color: #f56c6c; }
+    &:hover { background: #ffeceb; }
+}
+
 .scope-cards {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 16px;
 
@@ -428,10 +476,10 @@ onMounted(async () => {
             color: #9ca3af;
         }
 
-        &.tone-review .sc-value { color: #e6a23c; }
-        &.tone-created .sc-value { color: #6366f1; }
-        &.tone-overdue .sc-value { color: #b45309; }
-        &.tone-overdue.active { border-color: #fca5a5; }
+        &.tone-now .sc-value { color: #f56c6c; }
+        &.tone-now.active { border-color: #fca5a5; box-shadow: 0 0 0 2px rgba(245, 108, 108, 0.12); }
+        &.tone-plan .sc-value { color: #e6a23c; }
+        &.tone-later .sc-value { color: #67c23a; }
         &.tone-all .sc-value { color: #409eff; }
     }
 }
