@@ -479,7 +479,9 @@ onMounted(async () => {
         &.tone-now .sc-value { color: #f56c6c; }
         &.tone-now.active { border-color: #fca5a5; box-shadow: 0 0 0 2px rgba(245, 108, 108, 0.12); }
         &.tone-plan .sc-value { color: #e6a23c; }
+        &.tone-later { border-color: #b7e4c7; }
         &.tone-later .sc-value { color: #67c23a; }
+        &.tone-later.active { border-color: #67c23a; box-shadow: 0 0 0 2px rgba(103, 194, 58, 0.12); }
         &.tone-all .sc-value { color: #409eff; }
     }
 }
