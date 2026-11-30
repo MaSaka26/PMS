@@ -32,7 +32,7 @@ const axis = ref('time-x') // time-x: 横轴时间；ms-x: 横轴里程碑
 const swapped = computed(() => axis.value === 'ms-x')
 
 // 横轴是时间（列），纵轴是里程碑（行）
-const COL_W = 96
+const COL_W = 56
 // 纵轴为时间（横轴里程碑）时每个里程碑列的宽度
 const MS_COL_W = 110
 const ROW_H = 40
@@ -444,10 +444,10 @@ onMounted(async () => {
 .timeline-card { background: #fff; border: 1px solid #e8eaef; border-radius: 12px; overflow: hidden; }
 .timeline-scroll { overflow: auto; max-height: calc(100vh - 260px); }
 .timeline-grid { display: grid; position: relative; min-height: 200px; width: max-content; }
-.tl-corner, .tl-date { position: sticky; top: 0; z-index: 5; height: 34px; display: flex; align-items: center; justify-content: center; background: #f7f8fa; border-bottom: 1px solid #e8eaef; border-right: 1px solid #eef0f4; font-size: 12px; }
+.tl-corner, .tl-date { position: sticky; top: 0; z-index: 5; height: 40px; display: flex; align-items: center; justify-content: center; background: #f7f8fa; border-bottom: 1px solid #e8eaef; border-right: 1px solid #eef0f4; font-size: 12px; }
 .tl-corner { left: 0; z-index: 8; justify-content: flex-start; padding-left: 12px; color: #909399; }
-.tl-date { gap: 3px; color: #4b5563;
-  small { color: #c0c4cc; font-size: 10px; }
+.tl-date { flex-direction: column; gap: 0; line-height: 1.25; color: #4b5563;
+  small { color: #c0c4cc; font-size: 9px; }
   &.is-today { color: #f56c6c; font-weight: 700; background: #fff8f8; }
 }
 .tl-name { position: sticky; left: 0; z-index: 4; height: 40px; padding: 0 10px; display: flex; flex-direction: column; justify-content: center; gap: 2px; background: #fff; border-bottom: 1px solid #f2f3f5; border-right: 1px solid #e8eaef; cursor: pointer;
