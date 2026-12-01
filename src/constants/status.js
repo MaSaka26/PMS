@@ -1,6 +1,6 @@
 /**
  * src/constants/status.js
- * 项目/任务状态与优先级常量、顺序数组、中文标签。界面步骤条、筛选器、配色都从这里取。
+ * 项目/任务状态与优先级常量、中文标签。界面步骤条、筛选器、配色都从这里取。
  */
 export const PROJECT_STATUS = {
   DRAFT: 'draft',
@@ -10,9 +10,6 @@ export const PROJECT_STATUS = {
   ITERATING: 'iterating',
   ARCHIVED: 'archived',
 }
-
-// 顺序即流程顺序，界面画步骤条/进度时用它换算位置
-export const PROJECT_STATUS_ORDER = Object.values(PROJECT_STATUS)
 
 export const PROJECT_STATUS_LABEL = {
   draft: '项目立项',
@@ -30,14 +27,6 @@ export const PRIORITY = {
 }
 
 export const PRIORITY_ORDER = Object.values(PRIORITY)
-
-export const TASK_STATUS = {
-  TODO: 'todo',
-  DOING: 'doing',
-  DONE: 'done',
-  ACCEPTED: 'accepted',
-  CANCELED: 'canceled',
-}
 
 export const TASK_STATUS_LABEL = {
   todo: '待办',

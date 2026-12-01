@@ -254,7 +254,3 @@ export function viewersOfProject(projectId) {
 }
 
 export const demoViewersEnabled = mockEnabled
-
-export function useDemoViewers() {
-    return { viewersOfTask, viewersOfProject, demoViewersEnabled }
-}

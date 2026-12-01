@@ -8,7 +8,7 @@ import { useTaskStore } from '@/stores/taskStore'
 
 import { useRoute } from 'vue-router'
 import {
-    Folder, Tickets, Operation, Document, User,
+    Folder, Operation, Document, User,
     MessageBox, Location, Odometer
 } from '@element-plus/icons-vue'
 

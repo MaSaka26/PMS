@@ -4,8 +4,7 @@
  */
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
-import { canManageProject, isAdmin, isProjectMember } from '@/utils/permissions'
-import { PROJECT_STATUS } from '@/constants/status'
+import { canManageProject } from '@/utils/permissions'
 import { uid } from '../utils/id.js'
 import { nowISO, todayLocal } from '@/utils/date.js'
 import { fail, ok } from '../utils/response.js'
