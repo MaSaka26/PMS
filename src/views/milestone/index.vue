@@ -13,6 +13,7 @@ import { useTaskStore } from '@/stores/taskStore'
 import { useMemberStore } from '@/stores/memberStore'
 import { useUserStore } from '@/stores/userStore'
 import { canManageProject } from '@/utils/permissions'
+import MilestoneFormDialog from './components/MilestoneFormDialog.vue'
 import { todayLocal } from '@/utils/date'
 import { diffDays } from '@/utils/due'
 import { TASK_STATUS_LABEL } from '@/constants/status'
@@ -31,6 +32,8 @@ const keyword = ref('')
 const statusFilter = ref('all')
 const selected = ref(null)
 const childrenVisible = ref(false)
+const formVisible = ref(false)
+const editingMilestone = ref(null)
 // 横轴是时间（列），纵轴是里程碑（行）
 const COL_W = 56
 const STATUS_COLOR = {
@@ -143,14 +146,29 @@ const locateTask = (t) => {
 }
 const closeDetail = () => { childrenVisible.value = false; selected.value = null }
 
-const createMilestone = async () => {
+const openCreate = () => {
   if (!projectId.value) { ElMessage.warning('请先选择项目'); return }
-  try {
-    const { value } = await ElMessageBox.prompt('输入里程碑标题', '新建里程碑', { inputPattern: /\S+/, inputErrorMessage: '标题不能为空' })
-    const start = todayLocal()
-    await milestoneStore.addMilestone({ projectId: projectId.value, title: value, startDate: start, duration: 3 })
-    ElMessage.success('里程碑已创建，默认计划工期 3 天')
-  } catch (e) { if (e !== 'cancel' && e?.message) ElMessage.error(String(e.message)) }
+  editingMilestone.value = null
+  formVisible.value = true
+}
+const openEdit = (m) => {
+  editingMilestone.value = m
+  formVisible.value = true
+}
+const submitMilestone = async (form) => {
+  if (editingMilestone.value) {
+    await milestoneStore.editMilestone(editingMilestone.value.id, form)
+    ElMessage.success('里程碑已更新')
+  } else {
+    await milestoneStore.addMilestone({ ...form, projectId: projectId.value })
+    ElMessage.success('里程碑已创建')
+  }
+  formVisible.value = false
+  // 编辑的是当前查看的里程碑时，刷新抽屉里显示的内容
+  if (editingMilestone.value && selected.value?.id === editingMilestone.value.id) {
+    selected.value = milestoneStore.milestoneMap[editingMilestone.value.id] || selected.value
+  }
+  editingMilestone.value = null
 }
 const removeMilestone = async (m) => {
   try {
@@ -207,7 +225,7 @@ onMounted(async () => {
         <p>横轴是时间，纵轴是单个项目的里程碑；色块长度是计划工期，颜色是状态，白色竖线是承诺截止。点色块看子任务。</p>
       </div>
       <div class="ms-head-actions">
-        <el-button v-if="canManage" type="primary" @click="createMilestone">新建里程碑</el-button>
+        <el-button v-if="canManage" type="primary" @click="openCreate">新建里程碑</el-button>
       </div>
     </div>
 
@@ -291,10 +309,13 @@ onMounted(async () => {
         </div>
         <el-empty v-if="!draggingChildren.length" description="这个里程碑下还没有子任务" />
         <div v-if="canManage" class="drawer-foot">
+          <el-button type="primary" plain size="small" @click="openEdit(selected)">编辑里程碑</el-button>
           <el-button type="danger" plain size="small" @click="removeMilestone(selected)">删除里程碑</el-button>
         </div>
       </template>
     </el-drawer>
+
+    <MilestoneFormDialog v-model="formVisible" :milestone="editingMilestone" :members="memberStore.memberList" @submit="submitMilestone" />
   </div>
 </template>
 
@@ -348,7 +369,7 @@ onMounted(async () => {
 .child-name { font-size: 13px; font-weight: 500; }
 .child-meta { font-size: 11px; color: #909399; margin-top: 2px; }
 .child-overdue { color: #f56c6c; margin-left: 6px; }
-.drawer-foot { margin-top: 16px; text-align: right; }
+.drawer-foot { margin-top: 16px; text-align: right; display: flex; justify-content: flex-end; gap: 8px; }
 .ms-head-actions { display: flex; align-items: center; gap: 8px; }
 /* 筛选只隐藏内容，坐标轴保持不变 */
 .tl-name.is-filtered { opacity: .35; }
