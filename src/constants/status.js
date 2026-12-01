@@ -1,3 +1,7 @@
+/**
+ * src/constants/status.js
+ * 项目/任务状态与优先级常量、顺序数组、中文标签。界面步骤条、筛选器、配色都从这里取。
+ */
 export const PROJECT_STATUS = {
   DRAFT: 'draft',
   PLANNING: 'planning',

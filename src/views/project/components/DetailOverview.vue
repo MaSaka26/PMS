@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/DetailOverview.vue
+ * 概览 tab 容器：组合 DrilldownPieChart 与 DetailActivity。
+ */
 <script setup>
 import DrilldownPieChart from './DrilldownPieChart.vue'
 import DetailActivity from './DetailActivity.vue'

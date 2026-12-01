@@ -1,3 +1,7 @@
+/**
+ * src/views/member/components/MemberHandoverDialog.vue
+ * 成员交接弹窗：把该成员名下的项目 PM、任务负责人转移给他人。
+ */
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'

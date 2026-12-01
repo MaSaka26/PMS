@@ -1,3 +1,7 @@
+/**
+ * src/views/field/index.vue
+ * 字段配置页：任务/项目两套命名空间，5 种类型，必填/说明/选项/启停/排序/删除。
+ */
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

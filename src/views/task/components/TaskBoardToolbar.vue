@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/TaskBoardToolbar.vue
+ * 看板工具栏：搜索、筛选与新建任务入口。
+ */
 <script setup>
 import { computed } from 'vue'
 import { Plus, QuestionFilled, Search } from '@element-plus/icons-vue'

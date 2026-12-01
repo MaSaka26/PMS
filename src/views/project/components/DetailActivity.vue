@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/DetailActivity.vue
+ * 项目动态时间线：按事件类型用 EVENT_META 渲染图标、文案、色调与操作人。
+ */
 <script setup>
 import { computed } from 'vue'
 import { getEventMeta } from '@/constants/event'

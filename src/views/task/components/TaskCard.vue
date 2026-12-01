@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/TaskCard.vue
+ * 任务卡：标题/优先级/负责人/截止徽标/前置任务提示与按权限显示的动作按钮。
+ */
 <script setup>
 import { computed } from 'vue'
 import {

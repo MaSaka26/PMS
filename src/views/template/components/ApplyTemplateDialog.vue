@@ -1,3 +1,7 @@
+/**
+ * src/views/template/components/ApplyTemplateDialog.vue
+ * 套用模板弹窗：填项目信息、确认生成的任务清单与相对日期。
+ */
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useMemberStore } from '@/stores/memberStore'

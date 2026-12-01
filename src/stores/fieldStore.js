@@ -1,3 +1,7 @@
+/**
+ * src/stores/fieldStore.js
+ * 字段配置缓存，按 order 排序，提供增删改和整体重排；表单弹窗按 targetType 取字段。
+ */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {

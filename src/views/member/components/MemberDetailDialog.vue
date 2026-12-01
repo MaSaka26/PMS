@@ -1,3 +1,7 @@
+/**
+ * src/views/member/components/MemberDetailDialog.vue
+ * 成员详情弹窗：信息与负责项目/任务概览。
+ */
 <script setup>
 import { computed } from 'vue'
 import { ROLE } from '@/constants/user'

@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/DrilldownPieChart.vue
+ * Highcharts 下钻饼图：任务状态与负责人分布，点击切片下钻明细。
+ */
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Highcharts from 'highcharts/esm/highcharts.js'

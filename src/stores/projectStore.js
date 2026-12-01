@@ -1,3 +1,7 @@
+/**
+ * src/stores/projectStore.js
+ * 项目列表缓存，按 active/archived/all 三种 scope 分别幂等加载，提供增删改、关闭与撤销归档。
+ */
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { createKeyedIdempotentLoader } from '@/utils/async'

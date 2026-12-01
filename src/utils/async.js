@@ -1,3 +1,7 @@
+/**
+ * src/utils/async.js
+ * createIdempotentLoader / createKeyedIdempotentLoader 幂等加载器，收敛各 store 手写的 initPromise 防重复逻辑。
+ */
 // 幂等加载器：同一时刻同一任务只允许一个请求在飞，结束后自动释放锁。
 // 三个 store 之前各写了一遍 initPromise / initPromises / isInitialized，
 // 语义不同却都叫「防重复拉」，收敛到这里避免以后各改各的。

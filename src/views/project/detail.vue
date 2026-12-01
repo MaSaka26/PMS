@@ -1,3 +1,7 @@
+/**
+ * src/views/project/detail.vue
+ * 项目详情总控：概览/任务/动态/成员四个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
+ */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

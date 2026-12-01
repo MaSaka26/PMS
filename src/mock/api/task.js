@@ -1,3 +1,7 @@
+/**
+ * src/mock/api/task.js
+ * 任务 mock 接口（10 条）：列表/详情/增删改/认领/阻塞/取消/恢复，状态流转走 domain 状态机。
+ */
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
 import { syncProjectStatus } from '@/domain/project-status.js'

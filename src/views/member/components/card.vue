@@ -1,3 +1,7 @@
+/**
+ * src/views/member/components/card.vue
+ * 成员卡片：姓名、角色/岗位、状态与编辑入口。
+ */
 <script setup>
 import { computed } from 'vue'
 import { Edit } from '@element-plus/icons-vue'

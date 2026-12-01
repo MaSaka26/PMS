@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/TaskBoardColumn.vue
+ * 看板单泳道：渲染标题、提示与 TaskCard 列表，把卡片事件上抛给看板总控。
+ */
 <script setup>
 import TaskCard from './TaskCard.vue'
 

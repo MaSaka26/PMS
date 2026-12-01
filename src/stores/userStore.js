@@ -1,3 +1,7 @@
+/**
+ * src/stores/userStore.js
+ * 登录态：token / userInfo、restoreUserInfo、login / logout；模块加载即恢复登录态，router 与页面共用。
+ */
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import { login as loginApi, getInfo } from "@/api/userAPI";

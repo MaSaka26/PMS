@@ -1,3 +1,7 @@
+/**
+ * src/views/project/composables/buildTemplateDraft.js
+ * 把项目模板（字段+任务清单+相对日期+依赖）转成可提交的项目草稿。
+ */
 // 把项目结构提取成「项目模板」草稿：任务按计划开始日排序并计算相对偏移
 import { todayLocal } from '@/utils/date'
 const diffDays = (a, b) =>

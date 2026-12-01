@@ -1,3 +1,7 @@
+/**
+ * src/components/DueBadge.vue
+ * 通用逾期徽标。用 getDueLevel 判定颜色文案，每 60 秒刷新"今天"，页面开过夜也不会停留在昨天。
+ */
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getDueLevel } from '@/utils/due'

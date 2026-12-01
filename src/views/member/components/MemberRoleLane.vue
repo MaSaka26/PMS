@@ -1,3 +1,7 @@
+/**
+ * src/views/member/components/MemberRoleLane.vue
+ * 成员角色泳道容器：按角色分组渲染 MemberCard。
+ */
 <script setup>
 import MemberCard from './card.vue'
 

@@ -1,3 +1,7 @@
+/**
+ * src/views/template/components/TemplateTaskEditor.vue
+ * 模板内任务编辑：标题、优先级、相对开始日期、工期与依赖顺序。
+ */
 <script setup>
 import { computed } from 'vue'
 import { ArrowDown, ArrowUp, Plus } from '@element-plus/icons-vue'

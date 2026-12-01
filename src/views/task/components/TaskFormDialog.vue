@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/TaskFormDialog.vue
+ * 任务新建/编辑弹窗：字段配置驱动，含计划日期、前置任务与优先级。
+ */
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'

@@ -1,3 +1,7 @@
+/**
+ * src/layout/components/header.vue
+ * 顶栏：系统标题、侧栏折叠按钮、当前用户名下拉与退出登录；用户信息未恢复时用可选链兜底。
+ */
 // Header.vue
 <script setup>
 import { ref, computed } from 'vue'

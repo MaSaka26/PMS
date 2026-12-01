@@ -1,3 +1,7 @@
+/**
+ * src/constants/event.js
+ * 事件类型到展示元信息的映射（label / tone / icon），时间线用它渲染图标颜色，未知类型兜底为"状态变更"。
+ */
 // 事件类型 → 展示元信息（时间线用）
 // tone 决定时间线圆点和文字颜色：primary 推进 / success 完成 / warning 回退或阻塞 / danger 取消 / neutral 记录
 export const EVENT_META = {

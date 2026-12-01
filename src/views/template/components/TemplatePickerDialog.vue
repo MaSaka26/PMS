@@ -1,3 +1,7 @@
+/**
+ * src/views/template/components/TemplatePickerDialog.vue
+ * 模板选择器：创建项目时挑选模板并预览。
+ */
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'

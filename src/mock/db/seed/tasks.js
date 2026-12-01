@@ -1,3 +1,7 @@
+/**
+ * src/mock/db/seed/tasks.js
+ * 种子里程碑与任务：PMS 开发记录按交付物归并 13 条里程碑（保留提交 hash），另有手工待办/已取消任务与标准四段事件。
+ */
 import { GIT_AUTHOR_ID, GIT_PM_ID, GIT_PROJECT_ID } from './projects.js'
 
 let EVENT_SEQ = 0

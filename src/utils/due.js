@@ -1,3 +1,7 @@
+/**
+ * src/utils/due.js
+ * 日期紧急度：diffDays 按本地零点算天数差，getDueLevel 按 overdue/urgent/soon/safe 分级，逾期判定唯一口径。
+ */
 const DAY = 24 * 60 * 60 * 1000
 
 // YYYY-MM-DD → 本地零点，避免 new Date('YYYY-MM-DD') 被按 UTC 解析导致差一天

@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/AssignTaskDialog.vue
+ * 指派任务弹窗：从成员中挑选负责人。
+ */
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'

@@ -1,3 +1,7 @@
+/**
+ * src/stores/memberStore.js
+ * 成员列表全局缓存与幂等初始化(initMembers)，并提供增删改；userStore 和多个页面共享同一份数据。
+ */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { createIdempotentLoader } from '@/utils/async'

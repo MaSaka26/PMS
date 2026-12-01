@@ -1,3 +1,7 @@
+/**
+ * src/stores/taskStore.js
+ * 任务中心：按项目/全部加载、增删改与全部流转动作；派生 myPendingCount 侧栏徽标，并串联成员/项目/用户 store。
+ */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { createIdempotentLoader } from '@/utils/async'

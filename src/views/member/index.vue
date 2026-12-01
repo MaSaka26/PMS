@@ -1,3 +1,7 @@
+/**
+ * src/views/member/index.vue
+ * 成员管理页：admin/pm/member 三泳道、搜索、停用、增删改与交接。
+ */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'

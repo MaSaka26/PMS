@@ -1,3 +1,7 @@
+/**
+ * src/domain/task-rules.js
+ * 任务纯规则：日期区间/计划日期校验、依赖是否满足、状态机 ALLOWED_TRANSITIONS、变更 diff、事件追加，通过注入的 domainServices 取存储。
+ */
 import { nowISO } from '@/utils/date'
 import { uid } from '@/utils/id'
 import { fail } from '@/utils/response'

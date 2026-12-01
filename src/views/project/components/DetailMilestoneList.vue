@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/DetailMilestoneList.vue
+ * 详情里程碑列表：用 deriveMilestoneStatus 汇总子任务状态，显示承诺/实际日期与延期标记。
+ */
 <script setup>
 import { computed } from 'vue'
 import { Flag, WarningFilled } from '@element-plus/icons-vue'

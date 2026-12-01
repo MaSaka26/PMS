@@ -1,3 +1,7 @@
+/**
+ * src/api/project.js
+ * 项目接口：列表（scope 过滤）、增删改、置顶/移动、关闭/归档与撤销、详情、动态流。
+ */
 import request from './request'
 
 // 项目列表（keyword / page / size / scope: active | archived | all）

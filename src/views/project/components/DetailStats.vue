@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/DetailStats.vue
+ * 详情统计卡：任务分布、逾期/阻塞等数字，布局宽窄可切换，点击卡片带筛选跳到任务 tab。
+ */
 <script setup>
 import { ref, watch } from 'vue'
 import { WarningFilled, Grid, Menu } from '@element-plus/icons-vue'

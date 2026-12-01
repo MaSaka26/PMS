@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/ProjectFormDialog.vue
+ * 项目新建/编辑弹窗：字段配置驱动的动态表单，负责人与成员选择。
+ */
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import * as ElementPlusIcons from '@element-plus/icons-vue'

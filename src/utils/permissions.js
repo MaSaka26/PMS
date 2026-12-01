@@ -1,3 +1,7 @@
+/**
+ * src/utils/permissions.js
+ * 全站唯一权限判定：admin/pm/member 全局角色与项目内 PM 授权分离，canManageProject / canReviewTask 等 17 个函数页面和 mock 共用。
+ */
 // 统一的权限判断：前端页面与 mock 接口共用同一份规则。
 // 口径：role 是全局身份，PM 是项目内授权。canManageProject 只认 PM 字段，不认 role 字符串。
 import { ROLE } from '@/constants/user'

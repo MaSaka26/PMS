@@ -1,3 +1,7 @@
+/**
+ * src/views/task/mine.vue
+ * 我的任务：逾期告警条 + 四张轻重缓急卡（第一道筛选）+ 归属 tab（第二道，正交），跨项目只读聚合。
+ */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

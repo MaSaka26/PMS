@@ -1,3 +1,7 @@
+/**
+ * src/api/template.js
+ * 模板接口：列表、增删改、套用（生成项目+任务）。
+ */
 import request from './request'
 
 export const getTemplateList = () => request.get('/templates')

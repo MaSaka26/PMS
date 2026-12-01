@@ -1,3 +1,7 @@
+/**
+ * src/api/userAPI.js
+ * 登录相关接口：login / info / 用户增删改，全部走 request。router 守卫与 userStore 都调它。
+ */
 // api/userAPI.js
 import request from './request'
 

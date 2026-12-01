@@ -1,3 +1,7 @@
+/**
+ * src/components/DemoViewers.vue
+ * 卡片角落"正在查看"头像堆叠。消费 useDemoViewers 的内存 presence，纯演示、不写 localStorage，tooltip 明示演示。
+ */
 <script setup>
 // 卡片角落的「谁正在看」头像堆叠。
 // 数据来自 src/composables/useDemoViewers.js —— 纯前端随机模拟，不是真实在线状态，

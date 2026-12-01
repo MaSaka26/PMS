@@ -1,3 +1,7 @@
+/**
+ * src/main.js
+ * 应用入口。按需注册 42 个 Element Plus 组件与图标白名单、注册 v-loading 指令，创建 Pinia 与 router，最后挂载 App。
+ */
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 

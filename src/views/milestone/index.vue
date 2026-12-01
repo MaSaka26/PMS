@@ -1,3 +1,7 @@
+/**
+ * src/views/milestone/index.vue
+ * 里程碑看板：按项目分组泳道（可折叠）、双坐标布局（横轴时间/横轴里程碑），状态由子任务汇总，只读。
+ */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

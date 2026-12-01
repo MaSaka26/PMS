@@ -1,4 +1,7 @@
-<!-- 侧边栏 -->
+/**
+ * src/layout/components/aside.vue
+ * 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/字段/模板/成员）与"我的任务"待办徽标，随路由高亮。
+ */
 <script setup>
 import { computed } from 'vue'
 import { useTaskStore } from '@/stores/taskStore'

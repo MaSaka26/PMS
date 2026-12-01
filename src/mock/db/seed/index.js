@@ -1,3 +1,7 @@
+/**
+ * src/mock/db/seed/index.js
+ * 种子装配：SEED_VERSION=19，按内容指纹判定重置，聚合 projects/milestones/tasks/members/users 为 defaultData。
+ */
 import { seedProjects } from './projects.js'
 import { seedMilestones, seedTasks } from './tasks.js'
 import { members, users } from './members.js'

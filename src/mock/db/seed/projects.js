@@ -1,3 +1,7 @@
+/**
+ * src/mock/db/seed/projects.js
+ * 5 个种子项目（双十一大促、官网改版、会员体系升级、618 复盘、PMS 开发记录）及 PMS 开发记录的项目/PM/作者常量。
+ */
 // PMS 开发记录：里程碑与提交清单已写死在 tasks.js，不再从 git log 生成
 export const GIT_PROJECT_ID = 'project_seed_5'
 // 由项目经理统一验收，避免「提交人验收自己」

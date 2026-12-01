@@ -1,3 +1,7 @@
+/**
+ * src/mock/db/seed/members.js
+ * 5 个种子成员与明文登录账号（admin/pm/member/agent/开发者），仅演示用。
+ */
 export const members = [
     { id: 'u1', name: '老板', role: 'admin', position: '总经理', active: true },
     { id: 'u2', name: '张经理', role: 'pm', position: '项目经理', active: true },

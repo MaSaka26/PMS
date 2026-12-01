@@ -1,3 +1,7 @@
+/**
+ * src/constants/user.js
+ * 三种全局角色 admin/pm/member、角色数组与 token 的 localStorage 键名 pm_token。
+ */
 // 全局身份只有三种；role 是全局身份，PM 是项目内授权（见 utils/permissions.js）
 export const ROLE = {
     ADMIN: 'admin',

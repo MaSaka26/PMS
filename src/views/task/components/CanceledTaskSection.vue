@@ -1,3 +1,7 @@
+/**
+ * src/views/task/components/CanceledTaskSection.vue
+ * 已取消任务折叠区：复用 TaskCard 展示与恢复入口。
+ */
 <script setup>
 import { computed } from 'vue'
 import TaskCard from './TaskCard.vue'

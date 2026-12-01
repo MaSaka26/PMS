@@ -1,3 +1,7 @@
+/**
+ * src/views/project/components/card.vue
+ * 项目卡片：类型图标、阶段标签、优先级、负责人/成员头像与"正在查看"演示头像。
+ */
 <script setup>
 //   <Card title="项目1" type="类型1" createdAt="2026-11-11" owner="张经理" desc="项目1的描述" priority="高" status="active" />
 import { computed } from 'vue'

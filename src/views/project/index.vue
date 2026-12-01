@@ -1,3 +1,7 @@
+/**
+ * src/views/project/index.vue
+ * 项目看板：三条泳道（进行中/归档等）、项目卡、从模板创建、置顶/编辑/关闭归档，进入详情。
+ */
 <script setup>
 import Card from './components/card.vue'
 import ProjectFormDialog from './components/ProjectFormDialog.vue'

@@ -1,3 +1,7 @@
+/**
+ * src/mock/db/index.js
+ * 内存数据库 + localStorage 持久化：按 seedVersion+指纹决定是否重置，db 对象供所有 mock 接口读写，save 统一写盘并在失败时提示。
+ */
 import { defaultData, shouldResetSeed } from './seed/index.js'
 import { ElMessage } from 'element-plus'
 import { configureDomain } from '@/domain/services.js'
