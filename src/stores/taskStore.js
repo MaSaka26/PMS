@@ -1,6 +1,6 @@
 /**
  * src/stores/taskStore.js
- * 任务中心：按项目/全部加载、增删改与全部流转动作；派生 myPendingCount 侧栏徽标，并串联成员/项目/用户 store。
+ * 任务中心：按项目/全部加载、增删改与全部流转动作；派生 myPendingCount 侧栏徽标（只看指派给我的任务），并串联成员/项目/用户 store。
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -21,7 +21,7 @@ import {
 import { useMemberStore } from '@/stores/memberStore'
 import { useUserStore } from '@/stores/userStore'
 import { useProjectStore } from '@/stores/projectStore'
-import { buildMyTaskBuckets, countMyPendingTasks } from '@/utils/my-tasks'
+import { tasksAssignedToMe } from '@/utils/my-tasks'
 
 export const useTaskStore = defineStore('task', () => {
     // 用 projectId 做缓存 key（不搞全局大数组，按项目拉更省）
@@ -32,7 +32,7 @@ export const useTaskStore = defineStore('task', () => {
     const userStore = useUserStore()
     const projectStore = useProjectStore()
 
-    // 侧边栏「我的任务」徽标：与「我的任务」页面共用收件箱口径（本人该做的三类事务，去重）
+    // 侧边栏「我的任务」徽标：与「我的任务」页面共用口径（只数指派给我、未取消的任务，排除归档项目）
     const myPendingCount = computed(() => {
         const me = userStore.userInfo
         if (!me?.id) return 0
@@ -42,11 +42,7 @@ export const useTaskStore = defineStore('task', () => {
             if (archived.has(pid)) continue
             for (const t of list || []) tasks.push({ task: t, projectId: pid })
         }
-        const buckets = buildMyTaskBuckets(tasks, {
-            me,
-            getProject: (id) => (projectStore.projectList || []).find((p) => p.id === id)
-        })
-        return countMyPendingTasks(buckets)
+        return tasksAssignedToMe(tasks, me).length
     })
 
     // 按项目取任务（普通函数；看板的 grouped computed 会直接引用 taskMap 追踪响应式）
