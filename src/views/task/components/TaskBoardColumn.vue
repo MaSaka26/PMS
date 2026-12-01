@@ -18,7 +18,6 @@ defineProps({
     depsInfoOf: { type: Function, required: true },
     // 从「我的任务」跳过来要高亮的任务 id
     highlightId: { type: String, default: '' },
-    // 演示用「正在查看」头像要归到项目上
     projectId: { type: String, default: '' }
 })
 defineEmits([

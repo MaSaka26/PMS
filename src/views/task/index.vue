@@ -318,7 +318,7 @@ watch(() => route.query.taskId, (id) => {
             :project-id="currentProjectId" @open-task="openTask"
             @edit="openEdit" @delete="removeTask" @restore="restoreHandler" />
 
-        <!-- 任务详情抽屉：详情 + 完整时间线 -->
+        <!-- 任务详情抽屉 -->
         <TaskDrawer v-model="drawerVisible" :task-id="drawerTaskId" />
 
         <!-- 显式指派：项目负责人 / 管理员 -->

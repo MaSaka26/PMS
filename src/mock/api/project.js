@@ -1,6 +1,6 @@
 /**
  * src/mock/api/project.js
- * 项目 mock 接口（10 条）：列表/增删改/置顶/移动/关闭/撤销/详情/动态流。
+ * 项目 mock 接口（9 条）：列表/增删改/置顶/移动/关闭/撤销/详情。
  */
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
@@ -9,7 +9,7 @@ import { normalizeProjectStatuses, syncProjectStatus } from '@/domain/project-st
 import { PROJECT_STATUS } from '@/constants/status'
 import { ROLE } from '@/constants/user'
 import { nowISO, todayLocal } from '@/utils/date'
-import { idBeforeTail, uid } from '../utils/id.js'
+import { idBeforeTail, uid } from '@/utils/id'
 import { paginate } from '../utils/pagination.js'
 import { fail, ok } from '../utils/response.js'
 
@@ -263,35 +263,4 @@ Mock.mock(/\/api\/projects\/[\w-]+$/, 'get', (options) => {
   if (!allowed) return fail(403, '你不是该项目成员，无权查看')
   syncProjectStatus(project.id)
   return ok(project)
-})
-
-// 项目动态：聚合该项目下所有任务事件 + 项目级事件，按时间倒序分页
-// 默认过滤编辑类噪音（includeEdited=1 时返回）
-Mock.mock(/\/api\/projects\/\w+\/activities(\?.*)?$/, 'get', (options) => {
-  const url = new URL(options.url, 'http://localhost')
-  const id = options.url.split('?')[0].split('/').filter(Boolean).slice(-2)[0]
-  const project = db.projects.find((p) => p.id === id)
-  if (!project) return fail(404, '项目不存在')
-  const user = getCurrentUser()
-  const allowed = canViewProject(user, project)
-  if (!allowed) return fail(403, '你不是该项目成员，无权查看')
-
-  const page = Number(url.searchParams.get('page')) || 1
-  const size = Number(url.searchParams.get('size')) || 30
-  const includeEdited = url.searchParams.get('includeEdited') === '1'
-
-  let list = []
-  for (const t of db.tasks) {
-    if (t.projectId !== id) continue
-    for (const ev of t.events || []) {
-      list.push({ ...ev, taskTitle: t.title, source: 'task' })
-    }
-  }
-  for (const ev of project.events || []) {
-    list.push({ ...ev, source: 'project' })
-  }
-  list.sort((a, b) => String(b.at).localeCompare(String(a.at)))
-  if (!includeEdited) list = list.filter((ev) => ev.type !== 'edited')
-
-  return ok(paginate(list, page, size))
 })

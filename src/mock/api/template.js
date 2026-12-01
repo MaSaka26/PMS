@@ -8,7 +8,7 @@ import { canManageTemplates, isManager, canManageAccount } from '@/utils/permiss
 import { syncProjectStatus } from '@/domain/project-status.js'
 import { PROJECT_STATUS } from '@/constants/status'
 import { nowISO, todayLocal } from '@/utils/date'
-import { uid } from '../utils/id.js'
+import { uid } from '@/utils/id'
 import { fail, ok } from '../utils/response.js'
 
 const templatesOf = () => (Array.isArray(db.templates) ? db.templates : (db.templates = []))

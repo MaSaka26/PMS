@@ -5,7 +5,7 @@
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
 import { canCreateMember, canEditMember, canManageAccount, canChangeRole, canToggleMemberActive, canDeleteMember, isManager } from '@/utils/permissions'
-import { uid } from '../utils/id.js'
+import { uid } from '@/utils/id'
 import { ROLE, ROLES } from '@/constants/user'
 import { fail, ok } from '../utils/response.js'
 

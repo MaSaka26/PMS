@@ -10,7 +10,6 @@ import {
 } from '@element-plus/icons-vue'
 import { useMemberStore } from '@/stores/memberStore'
 import DueBadge from '@/components/DueBadge.vue'
-import DemoViewers from '@/components/DemoViewers.vue'
 
 const props = defineProps({
     task: { type: Object, required: true },
@@ -190,7 +189,6 @@ const onOpen = () => emit('open', props.task)
             <span v-else class="unassigned">待认领</span>
 
             <span class="foot-right">
-                <DemoViewers v-if="task.id" :task-id="task.id" :project-id="projectId || task.projectId" />
                 <span v-if="task.dueDate" class="due">
                     <el-icon><Calendar /></el-icon>{{ task.dueDate }}
                     <DueBadge :due-date="task.dueDate" :status="task.status" />

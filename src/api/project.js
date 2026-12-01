@@ -1,6 +1,6 @@
 /**
  * src/api/project.js
- * 项目接口：列表（scope 过滤）、增删改、置顶/移动、关闭/归档与撤销、详情、动态流。
+ * 项目接口：列表（scope 过滤）、增删改、置顶/移动、关闭/归档与撤销、详情。
  */
 import request from './request'
 
@@ -47,9 +47,4 @@ export function reopenProject(id) {
 // 项目详情
 export function getProjectDetail(id) {
   return request.get(`/projects/${id}`)
-}
-
-// 项目动态（聚合事件）
-export function getProjectActivities(id, params) {
-  return request.get(`/projects/${id}/activities`, { params })
 }

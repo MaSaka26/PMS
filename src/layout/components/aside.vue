@@ -3,7 +3,7 @@
  * 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/字段/模板/成员）与"我的任务"待办徽标，随路由高亮。
  */
 <script setup>
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useTaskStore } from '@/stores/taskStore'
 
 import { useRoute } from 'vue-router'
@@ -12,13 +12,10 @@ import {
     MessageBox, Location, Odometer
 } from '@element-plus/icons-vue'
 
-import { useSystemStore } from '@/stores/system'
-
-const systemStore = useSystemStore()
 const taskStore = useTaskStore()
+const { isCollapse } = inject('layout')
 const mineCount = computed(() => taskStore.myPendingCount)
 const route = useRoute()
-const isCollapse = computed(() => systemStore.isCollapse)
 
 // 看板类一级菜单统一高亮到 /xxx/board；项目详情归到项目看板
 const activeMenu = computed(() => {

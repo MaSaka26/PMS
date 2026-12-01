@@ -1,13 +1,12 @@
 /**
  * src/views/project/components/card.vue
- * 项目卡片：类型图标、阶段标签、优先级、负责人/成员头像与"正在查看"演示头像。
+ * 项目卡片：类型图标、阶段标签、优先级、负责人/成员头像与操作按钮。
  */
 <script setup>
 //   <Card title="项目1" type="类型1" createdAt="2026-11-11" owner="张经理" desc="项目1的描述" priority="高" status="active" />
 import { computed } from 'vue'
 import { ArrowLeft, ArrowRight, Calendar, Delete, Edit, RefreshLeft, Star, StarFilled, SwitchButton } from '@element-plus/icons-vue'
 import { PROJECT_STATUS_LABEL } from '@/constants/status'
-import DemoViewers from '@/components/DemoViewers.vue'
 
 const props = defineProps({
     title: { type: String, default: '' },
@@ -28,9 +27,6 @@ const props = defineProps({
     canPin: { type: Boolean, default: false },
     canMoveUp: { type: Boolean, default: false },
     canMoveDown: { type: Boolean, default: false },
-    // 演示用的「谁正在看」：项目卡自己不存人头，显示的是它名下任务访客的并集
-    projectId: { type: String, default: '' },
-    taskIds: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['edit', 'delete', 'close', 'reopen', 'open', 'pin', 'move-up', 'move-down'])
@@ -117,7 +113,6 @@ const ownerInitial = computed(() => (props.owner || '').trim().charAt(0) || '?')
                 <span class="owner-name">{{ owner || '未指定' }}</span>
             </div>
             <span class="foot-right">
-                <DemoViewers v-if="projectId && taskIds.length" :project-id="projectId" :task-ids="taskIds" />
                 <span class="status-pill">
                     <span class="dot" aria-hidden="true"></span>{{ statusText }}
                 </span>

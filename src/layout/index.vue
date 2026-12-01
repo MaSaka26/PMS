@@ -3,14 +3,14 @@
  * 整体壳：el-header + el-sidebar + el-main；侧栏折叠时收缩宽度，路由切换动画后把内容区滚回顶部。
  */
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, provide } from 'vue'
 import Header from './components/header.vue'
 import Aside from './components/aside.vue'
-import { useSystemStore } from '@/stores/system'
-
-const systemStore = useSystemStore()
 // 侧边栏收起时同步收缩 el-aside，让 el-main 铺满剩余空间
-const asideWidth = computed(() => (systemStore.isCollapse ? '64px' : '200px'))
+const isCollapse = ref(false)
+const toggleCollapse = () => { isCollapse.value = !isCollapse.value }
+provide('layout', { isCollapse, toggleCollapse })
+const asideWidth = computed(() => (isCollapse.value ? '64px' : '200px'))
 
 // 内容区滚动条：路由切换动画结束后滚回顶部
 const scrollbarRef = ref(null)

@@ -60,10 +60,6 @@ const editingProject = ref(null)
 // id -> 姓名：直接用 store 提供的方法
 const memberName = memberStore.memberName
 
-// 项目卡上的「正在查看」头像 = 该项目所有任务访客的并集，
-// 所以看板必须知道每个项目有哪些任务。这里只取 id，卡片自己不去拉任务详情。
-const taskIdsOf = (projectId) => (taskStore.taskMap[projectId] || []).map((t) => t.id)
-
 const loadProjects = async () => {
     loading.value = true
     try {
@@ -270,7 +266,6 @@ const reopenHandler = async (project) => {
 onMounted(() => {
     // 页面进来再兜底触发一次（幂等，不会重复请求）
     memberStore.initMembers()
-    // 只是为了让项目卡能汇总任务上的「正在查看」头像，失败不影响看板本身
     taskStore.initAll().catch(() => {})
     loadProjects()
 })
@@ -318,8 +313,7 @@ onMounted(() => {
                     :owner="memberName(item.PM)" :desc="item.desc" :priority="item.priority" :status="item.status"
                     :pinned="true" :can-close="canManage(item)" :can-edit="canManage(item)"
                     :can-delete="canManage(item)" :can-pin="canManage(item)" :can-move-up="index > 0"
-                    :can-move-down="index < pinnedProjects.length - 1" :project-id="item.id"
-                    :task-ids="taskIdsOf(item.id)" @open="openDetail(item)"
+                    :can-move-down="index < pinnedProjects.length - 1" :project-id="item.id" @open="openDetail(item)"
                     @edit="openEdit(item)" @delete="removeProject(item)" @close="closeProjectHandler(item)"
                     @pin="pinHandler(item)" @move-up="moveHandler(item, 'up')"
                     @move-down="moveHandler(item, 'down')" />
@@ -341,7 +335,7 @@ onMounted(() => {
                     :priority="item.priority" :status="item.status" :pinned="false" :can-close="canManage(item)"
                     :can-edit="canManage(item)" :can-delete="canManage(item)" :can-pin="canManage(item)"
                     :can-move-up="index > 0" :can-move-down="index < projectList.length - 1"
-                    :project-id="item.id" :task-ids="taskIdsOf(item.id)" @open="openDetail(item)"
+                    :project-id="item.id" @open="openDetail(item)"
                     @edit="openEdit(item)" @delete="removeProject(item)"
                     @close="closeProjectHandler(item)" @pin="pinHandler(item)"
                     @move-up="moveHandler(item, 'up')" @move-down="moveHandler(item, 'down')" />
@@ -367,7 +361,7 @@ onMounted(() => {
                     :icon="item.icon" :created-at="item.createdAt" :owner="memberName(item.PM)" :desc="item.desc"
                     :priority="item.priority" :status="item.status" :pinned="false" :can-close="false"
                     :can-edit="false" :can-delete="false" :can-pin="false" :can-move-up="false" :can-move-down="false"
-                    :can-reopen="canManage(item)" :project-id="item.id" :task-ids="taskIdsOf(item.id)"
+                    :can-reopen="canManage(item)" :project-id="item.id"
                     @open="openDetail(item)" @reopen="reopenHandler(item)" />
                 <el-empty v-if="!archivedProjects.length" description="暂无归档项目" class="empty" />
             </div>

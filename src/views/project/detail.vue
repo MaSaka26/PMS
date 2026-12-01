@@ -1,6 +1,6 @@
 /**
  * src/views/project/detail.vue
- * 项目详情总控：概览/任务/动态/成员四个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
+ * 项目详情总控：概览/任务/里程碑/成员四个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
  */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
@@ -8,7 +8,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
     getProjectDetail,
-    getProjectActivities,
     closeProject,
     reopenProject,
     updateProject
@@ -27,9 +26,6 @@ import TaskDrawer from '@/views/task/components/TaskDrawer.vue'
 import TemplateFormDialog from '@/views/template/components/TemplateFormDialog.vue'
 import ProjectFormDialog from './components/ProjectFormDialog.vue'
 import DetailHero from './components/DetailHero.vue'
-import DetailStats from './components/DetailStats.vue'
-import DetailOverview from './components/DetailOverview.vue'
-import DetailActivity from './components/DetailActivity.vue'
 import DetailTaskTable from './components/DetailTaskTable.vue'
 import DetailMemberList from './components/DetailMemberList.vue'
 import DetailMilestoneList from './components/DetailMilestoneList.vue'
@@ -57,14 +53,6 @@ const statusFilter = ref('all')
 const assigneeFilter = ref('all')
 const onlyBlocked = ref(false)
 const onlyOverdue = ref(false)
-
-// 动态
-const activities = ref([])
-const activityTotal = ref(0)
-const activityPage = ref(1)
-const activitySize = ref(30)
-const includeEdited = ref(false)
-const activityLoading = ref(false)
 
 // 任务抽屉
 const drawerVisible = ref(false)
@@ -158,35 +146,11 @@ const loadTasks = async () => {
     }
 }
 
-const loadActivities = async () => {
-    activityLoading.value = true
-    try {
-        const res = await getProjectActivities(projectId.value, {
-            page: activityPage.value,
-            size: activitySize.value,
-            includeEdited: includeEdited.value ? 1 : 0
-        })
-        activities.value = res.list || []
-        activityTotal.value = res.total || 0
-    } catch (error) {
-        if (!forbidden.value) ElMessage.error(error.message || '动态加载失败')
-    } finally {
-        activityLoading.value = false
-    }
-}
-
 const reloadAll = async () => {
     await loadProject()
     if (forbidden.value) return
-    await Promise.all([loadTasks(), loadActivities()])
+    await loadTasks()
 }
-
-watch(includeEdited, () => {
-    activityPage.value = 1
-    loadActivities()
-})
-
-watch(activityPage, () => loadActivities())
 
 onMounted(async () => {
     memberStore.initMembers()
@@ -267,13 +231,6 @@ const openTask = (row) => {
     drawerVisible.value = true
 }
 
-// 动态条目：有 taskId 才能点开对应任务
-const openActivity = (ev) => {
-    if (!ev.taskId) return
-    drawerTaskId.value = ev.taskId
-    drawerVisible.value = true
-}
-
 // 指标卡点击：按卡片语义切 tab 并带上筛选条件
 const resetTaskFilters = () => {
     statusFilter.value = 'all'
@@ -308,15 +265,10 @@ const switchTab = (name) => {
 // /project/:id 只有一个路由记录，Vue 会复用同一个组件实例，
 // 于是 onMounted 不会再跑一次 —— 从看板点卡片进来时中间经过了列表页，
 // 组件是全新挂载的所以没问题；直接手改地址栏或从历史/收藏跳转就会残留上一个项目的
-// 标题、动态列表和成员数，只有任务数因为 taskStore 里没有这个 key 而变成 0。
+// 标题和成员数，只有任务数因为 taskStore 里没有这个 key 而变成 0。
 watch(projectId, () => {
     tab.value = 'overview'
     resetTaskFilters()
-    // 清空而不是等新请求回来：否则新数据到达前，页面会短暂显示上一个项目的动态
-    activities.value = []
-    activityTotal.value = 0
-    activityPage.value = 1
-    includeEdited.value = false
     drawerVisible.value = false
     reloadAll()
 })
@@ -393,16 +345,14 @@ const reopenHandler = async () => {
                     </span>
                 </div>
 
-                <!-- 指标 -->
-                <DetailStats :stats="stats" @select="selectStat" />
-
                 <!-- 标签页 -->
                 <el-tabs v-model="tab" class="detail-tabs" @tab-change="switchTab">
                     <!-- 概览 -->
                     <el-tab-pane label="概览" name="overview">
-                        <DetailOverview :tasks="tasks" :activities="activities" :member-name="memberName"
-                            @open-activity="openActivity" @show-tasks="gotoTasks('all')"
-                            @show-activity="tab = 'activity'" />
+                        <div class="overview-inline">
+                            <p>共 {{ stats.total }} 个任务 · 已完成 {{ stats.byStatus.accepted }} · 进行中 {{ stats.byStatus.doing }} · 逾期 {{ stats.overdue }} · 完成率 {{ stats.progress }}%</p>
+                            <el-button type="primary" link @click="gotoTasks('all')">查看全部任务 →</el-button>
+                        </div>
                     </el-tab-pane>
 
                     <!-- 任务 -->
@@ -416,13 +366,6 @@ const reopenHandler = async () => {
                     <el-tab-pane :label="`里程碑 (${milestones.length})`" name="milestones">
                         <DetailMilestoneList :milestones="milestones" :tasks="tasks" :member-name="memberName"
                             :today="todayStr" @open-board="openMilestoneBoard" />
-                    </el-tab-pane>
-
-                    <!-- 动态 -->
-                    <el-tab-pane :label="`动态 (${activityTotal})`" name="activity">
-                        <DetailActivity v-model:page="activityPage" v-model:include-edited="includeEdited"
-                            :activities="activities" :total="activityTotal" :size="activitySize"
-                            :loading="activityLoading" :member-name="memberName" @open="openActivity" />
                     </el-tab-pane>
 
                     <!-- 成员 -->
@@ -495,6 +438,15 @@ const reopenHandler = async () => {
         background: #f3f4f6;
         border-radius: 4px;
     }
+}
+
+.overview-inline {
+    padding: 4px 2px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #4b5563;
+
+    p { margin: 0 0 6px; }
 }
 
 // 标签页

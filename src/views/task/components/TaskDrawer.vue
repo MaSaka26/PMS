@@ -1,6 +1,6 @@
 /**
  * src/views/task/components/TaskDrawer.vue
- * 任务抽屉：详情、三段式描述、事件时间线、依赖信息与操作入口。
+ * 任务抽屉：详情、三段式描述、依赖信息与操作入口。
  */
 <script setup>
 import { computed, ref, watch } from 'vue'
@@ -8,7 +8,6 @@ import { useTaskStore } from '@/stores/taskStore'
 import { useMemberStore } from '@/stores/memberStore'
 import { useFieldStore } from '@/stores/fieldStore'
 import { TASK_STATUS_LABEL } from '@/constants/status'
-import { getEventMeta } from '@/constants/event'
 import { Calendar, Clock, Link, User, WarningFilled, Flag } from '@element-plus/icons-vue'
 import DueBadge from '@/components/DueBadge.vue'
 import { useMilestoneStore } from '@/stores/milestoneStore'
@@ -85,69 +84,6 @@ const statusTone = computed(() => {
         canceled: 'is-canceled'
     }
     return map[detail.value?.status] || 'is-todo'
-})
-
-// ——— 时间线：事件按天分组，最新在前 ———
-const pad = (n) => String(n).padStart(2, '0')
-const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-const timeText = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
-
-const dayLabel = (d) => {
-    const today = new Date()
-    const yesterday = new Date()
-    yesterday.setDate(today.getDate() - 1)
-    const key = dateKey(d)
-    if (key === dateKey(today)) return '今天'
-    if (key === dateKey(yesterday)) return '昨天'
-    return key
-}
-
-const fieldValue = (field, value) => {
-    if (value === '' || value === undefined || value === null) return '空'
-    // 负责人存的是 id，展示成姓名；状态存的是英文枚举，展示成中文
-    if (field === 'assignee') return memberName(value)
-    return TASK_STATUS_LABEL[value] || value
-}
-
-const changeText = (change) => {
-    if (change.textOnly) return `修改了${change.label}`
-    return `${change.label}：${fieldValue(change.field, change.from)} → ${fieldValue(change.field, change.to)}`
-}
-
-const eventText = (ev) => {
-    const meta = getEventMeta(ev.type)
-    if (ev.type === 'edited' && Array.isArray(ev.changes) && ev.changes.length) {
-        return `${meta.label}：${ev.changes.map(changeText).join('；')}`
-    }
-    if ((ev.type === 'rejected' || ev.type === 'reopened' || ev.type === 'canceled') && ev.from && ev.to) {
-        return `${meta.label}（${TASK_STATUS_LABEL[ev.from] || ev.from} → ${TASK_STATUS_LABEL[ev.to] || ev.to}）`
-    }
-    return meta.label
-}
-
-const timelineGroups = computed(() => {
-    const events = detail.value?.events || []
-    const groups = []
-    let current = null
-    for (const ev of events) {
-        const d = new Date(ev.at)
-        if (Number.isNaN(d.getTime())) continue
-        const key = dateKey(d)
-        if (!current || current.key !== key) {
-            current = { key, label: dayLabel(d), items: [] }
-            groups.push(current)
-        }
-        current.items.push({
-            ...ev,
-            time: timeText(d),
-            meta: getEventMeta(ev.type),
-            text: eventText(ev)
-        })
-    }
-    // 最新的日期、最新的条目排在最前
-    groups.reverse()
-    groups.forEach((g) => g.items.reverse())
-    return groups
 })
 
 const load = async () => {
@@ -258,30 +194,6 @@ watch(
                         </div>
                     </template>
                     <el-empty v-else description="暂无数据" />
-                </el-tab-pane>
-
-                <!-- 时间线 -->
-                <el-tab-pane :label="`时间线 (${detail?.events?.length || 0})`" name="timeline">
-                    <div v-if="timelineGroups.length" class="timeline">
-                        <div v-for="group in timelineGroups" :key="group.key" class="day-group">
-                            <div class="day-label">{{ group.label }}</div>
-                            <div v-for="ev in group.items" :key="ev.id" class="event" :class="`tone-${ev.meta.tone}`">
-                                <span class="event-dot" aria-hidden="true"></span>
-                                <div class="event-main">
-                                    <div class="event-head">
-                                        <span class="event-actor">
-                                            <span class="avatar">{{ initial(ev.by) }}</span>
-                                            {{ memberName(ev.by) }}
-                                        </span>
-                                        <span class="event-time">{{ ev.time }}</span>
-                                    </div>
-                                    <p class="event-text">{{ ev.text }}</p>
-                                    <p v-if="ev.reason" class="event-reason">原因：{{ ev.reason }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <el-empty v-else description="暂无事件记录" />
                 </el-tab-pane>
             </el-tabs>
         </div>
@@ -494,7 +406,6 @@ watch(
     border-radius: 50%;
 }
 
-// 时间线
 .timeline {
     padding: 4px 2px;
 }

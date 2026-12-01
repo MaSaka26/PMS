@@ -20,7 +20,7 @@ import {
 import { isAdmin, canReviewTask } from '@/utils/permissions'
 import { getCurrentUser } from '../services/auth.js'
 import { nowISO, todayLocal } from '@/utils/date'
-import { idBeforeTail, idOf, uid } from '../utils/id.js'
+import { idBeforeTail, idOf, uid } from '@/utils/id'
 import { fail, ok } from '../utils/response.js'
 
 // ——— 列表：过滤软删除，支持 projectId ———
