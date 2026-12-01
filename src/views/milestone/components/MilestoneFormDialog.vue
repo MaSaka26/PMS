@@ -112,7 +112,7 @@ const handleConfirm = async () => {
         <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" placeholder="必填" style="width: 100%" />
       </el-form-item>
       <el-form-item label="计划工期" prop="duration">
-        <el-input-number v-model="form.duration" :min="1" :max="365" :step="1" :controls="false" style="width: 100%" />
+        <el-input-number v-model="form.duration" :min="1" :max="365" :step="1" style="width: 100%" />
         <span class="form-hint">单位：天，1-365</span>
       </el-form-item>
       <el-form-item label="承诺截止">
