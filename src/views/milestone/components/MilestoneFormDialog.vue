@@ -113,10 +113,10 @@ const handleConfirm = async () => {
       </el-form-item>
       <el-form-item label="计划工期" prop="duration">
         <el-input-number v-model="form.duration" :min="1" :max="365" :step="1" style="width: 100%" />
-        <span class="form-hint">单位：天，1-365</span>
+        <span class="form-hint">1-365/天</span>
       </el-form-item>
       <el-form-item label="承诺截止">
-        <el-date-picker v-model="form.commitmentDue" type="date" value-format="YYYY-MM-DD" clearable placeholder="选填，看板上的白色截止线" style="width: 100%" />
+        <el-date-picker v-model="form.commitmentDue" type="date" value-format="YYYY-MM-DD" clearable placeholder="选填，看板上的黑色截止线" style="width: 100%" />
       </el-form-item>
       <el-form-item label="描述">
         <el-input v-model="form.desc" type="textarea" :rows="3" placeholder="选填，写交付物与验收判据" />
