@@ -67,6 +67,7 @@
 - [核心业务规则](#核心业务规则)
 - [数据模型（概要）](#数据模型概要)
 - [目录结构](#目录结构)
+- [全量文件地图与引用关系](#全量文件地图与引用关系)
 - [数据存储与重置](#数据存储与重置)
 - [卡片上的「正在查看」是演示效果](#卡片上的正在查看是演示效果)
 - [部署到 GitHub Pages](#部署到-github-pages)
@@ -944,6 +945,161 @@ PMS/
 ├─ package.json
 └─ vite.config.js
 ```
+
+---
+
+<div align="center">
+
+## 全量文件地图与引用关系
+
+</div>
+
+### 怎么读这张地图
+
+上面「页面详解与代码地图」按**页面**串起了业务链路，这一节按**文件**讲清每个文件干了什么、谁引用它、它依赖谁——目的是能完整讲出"这个项目在干什么"，以及改一个文件会牵动哪些页面。
+
+引用关系不是手写的：用脚本扫描 `src/` 下所有 `import`/`export from`/`动态 import` 语句，解析 `@/` 别名与相对路径后生成，因此"被谁引用"是真实的静态依赖，不是猜的。同名文件（如多个 `index.vue`）用 `目录/文件名` 区分。图中：
+
+- **入边（被谁引用）为空**的文件只有 8 个，都是入口或纯工具根：`src/main.js`、4 个 api 文件（`field/member/task/template.js`，通过 store 间接使用）、`src/composables/useDemoViewers.js`、`src/domain/task-rules.js`（由测试直接使用）、`src/mock/utils/date.js`（兼容层兼容了但没人用）。各 `views/**/index.vue` 有入边——来自 `src/router/index.js` 的懒加载 import。
+- **出边（依赖谁）**只列项目内文件的直接 import；第三方包（vue / element-plus / axios / mockjs / highcharts 等）不列入，技术栈见前文。
+
+### 全量文件地图（含作用与引用关系）
+
+下表覆盖 `src/` 下全部 95 个源码文件。「作用」说明这个文件**实际干了什么**；「被引用」是**真实 import 扫描**结果（同名的 `index.vue` 用目录名区分），「依赖」列出它主动 import 的项目内文件。没有入边的文件是应用/测试入口或纯工具根。
+
+| 文件 | 作用 | 被谁引用（入） | 依赖谁（出） |
+|---|---|---|---|
+| `src/App.vue` | 根组件。用 el-config-provider 下发中文语言包；onMounted 触发 memberStore.initMembers 预加载成员，失败静默。 | `main.js` | `memberStore.js` |
+| `src/main.js` | 应用入口。按需注册 42 个 Element Plus 组件与图标白名单、注册 v-loading 指令，创建 Pinia 与 router，最后挂载 App。 | — | `App.vue`、`mockGate.js`、`router/index.js` |
+| `src/api/field.js` | 字段配置接口：列表、增删改，以及整体重排 order 的 reorder。 | — | `request.js` |
+| `src/api/member.js` | 成员接口：列表（keyword 过滤）、增删改。 | — | `request.js` |
+| `src/api/milestone.js` | 里程碑接口：列表/详情/增删改（PUT 已在 mock 实现，界面暂无编辑入口）。 | `milestoneStore.js` | `request.js` |
+| `src/api/mockGate.js` | mock 就绪门。判断 DEV 或 VITE_USE_MOCK，动态 import("./mock") 并缓存 pending，供请求拦截器排队；真实后端模式为零成本空操作。 | `main.js`、`request.js`、`useDemoViewers.js` | `mock/index.js` |
+| `src/api/project.js` | 项目接口：列表（scope 过滤）、增删改、置顶/移动、关闭/归档与撤销、详情、动态流。 | `views/project/index.vue` | `request.js` |
+| `src/api/request.js` | 唯一 axios 实例：baseURL /api、5 秒超时；请求拦截器先 await ensureMock() 等 mock 装好再放行，并注入 Bearer token；响应拦截器按 code===200 解包。 | `api/field.js`、`api/member.js`、`api/milestone.js`、`api/project.js`、`api/task.js`、`api/template.js`、`userAPI.js` | `constants/user.js`、`mockGate.js` |
+| `src/api/task.js` | 任务接口：按项目/全部任务、详情、增删改、认领、阻塞/解除、取消/恢复。 | — | `request.js` |
+| `src/api/template.js` | 模板接口：列表、增删改、套用（生成项目+任务）。 | — | `request.js` |
+| `src/api/userAPI.js` | 登录相关接口：login / info / 用户增删改，全部走 request。router 守卫与 userStore 都调它。 | `router/index.js`、`userStore.js` | `request.js` |
+| `src/components/DemoViewers.vue` | 卡片角落"正在查看"头像堆叠。消费 useDemoViewers 的内存 presence，纯演示、不写 localStorage，tooltip 明示演示。 | `TaskCard.vue`、`views/project/components/card.vue` | `memberStore.js`、`userStore.js` |
+| `src/components/DueBadge.vue` | 通用逾期徽标。用 getDueLevel 判定颜色文案，每 60 秒刷新"今天"，页面开过夜也不会停留在昨天。 | `DetailTaskTable.vue`、`TaskCard.vue`、`TaskDrawer.vue`、`mine.vue` | `due.js` |
+| `src/composables/useDemoViewers.js` | 演示 presence 引擎。单模块定时器 + task 粒度占位（人只属于任务，项目头像=项目下任务访客并集），register/unregister 随页面挂载释放。 | — | `mockGate.js` |
+| `src/constants/event.js` | 事件类型到展示元信息的映射（label / tone / icon），时间线用它渲染图标颜色，未知类型兜底为"状态变更"。 | `DetailActivity.vue`、`TaskDrawer.vue` | — |
+| `src/constants/status.js` | 项目/任务状态与优先级常量、顺序数组、中文标签。界面步骤条、筛选器、配色都从这里取。 | `DetailActivity.vue`、`DetailMilestoneList.vue`、`DetailTaskTable.vue`、`ProjectFormDialog.vue`、`TaskDrawer.vue`、`TaskFormDialog.vue`、`TemplateFormDialog.vue`、`TemplateTaskEditor.vue`、`detail.vue`、`domain/milestone.js`、`mine.vue`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/template.js`、`project-status.js`、`views/milestone/index.vue`、`views/project/components/card.vue`、`views/task/index.vue` | — |
+| `src/constants/user.js` | 三种全局角色 admin/pm/member、角色数组与 token 的 localStorage 键名 pm_token。 | `ApplyTemplateDialog.vue`、`MemberDetailDialog.vue`、`MemberFormDialog.vue`、`auth.js`、`detail.vue`、`header.vue`、`mock/api/member.js`、`mock/api/project.js`、`permissions.js`、`request.js`、`router/index.js`、`userStore.js`、`views/member/components/card.vue`、`views/member/index.vue`、`views/project/index.vue` | — |
+| `src/domain/milestone.js` | 里程碑纯规则：按子任务汇总里程碑状态、计算延期明细，并让项目阶段推导考虑里程碑维度。 | `DetailMilestoneList.vue`、`mock/api/milestone.js`、`project-status.js` | `due.js`、`status.js` |
+| `src/domain/project-status.js` | 项目阶段自动推导：按未取消任务状态只进不退地推进 draft→planning→active→accepting→iterating；提供批量规范化入口。 | `mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js` | `domain/milestone.js`、`services.js`、`status.js`、`utils/date.js`、`utils/id.js` |
+| `src/domain/services.js` | 依赖注入点。domain 纯函数不 import mock，由 mock 层 configureDomain 注入 db/当前用户/保存函数，测试可脱离浏览器跑。 | `auth.js`、`mock/db/index.js`、`project-status.js`、`task-rules.js` | — |
+| `src/domain/task-rules.js` | 任务纯规则：日期区间/计划日期校验、依赖是否满足、状态机 ALLOWED_TRANSITIONS、变更 diff、事件追加，通过注入的 domainServices 取存储。 | — | `services.js`、`utils/date.js`、`utils/id.js`、`utils/response.js` |
+| `src/layout/index.vue` | 整体壳：el-header + el-sidebar + el-main；侧栏折叠时收缩宽度，路由切换动画后把内容区滚回顶部。 | `router/index.js` | `aside.vue`、`header.vue`、`system.js` |
+| `src/layout/components/aside.vue` | 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/字段/模板/成员）与"我的任务"待办徽标，随路由高亮。 | `layout/index.vue` | `system.js`、`taskStore.js` |
+| `src/layout/components/header.vue` | 顶栏：系统标题、侧栏折叠按钮、当前用户名下拉与退出登录；用户信息未恢复时用可选链兜底。 | `layout/index.vue` | `constants/user.js`、`system.js`、`userStore.js` |
+| `src/mock/index.js` | mock 总入口：import mockjs，注册 7 个业务 api 模块与 /api/ping，由 mockGate 动态加载。 | `mockGate.js` | `mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js`、`mock/api/user.js` |
+| `src/mock/api/field.js` | 字段配置 mock 接口（5 条）：列表/增/改/删 + 整体重排，仅管理员可写，TYPES 限定 text/textarea/number/date/select。 | `mock/index.js` | `auth.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`permissions.js` |
+| `src/mock/api/member.js` | 成员 mock 接口（4 条）：列表（带登录用户名）/增/改/删，含角色变更、停用、删除时的权限与孤儿引用检查。 | `mock/index.js` | `auth.js`、`constants/user.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`permissions.js` |
+| `src/mock/api/milestone.js` | 里程碑 mock 接口（5 条）：列表/详情/增/改/删，写操作调 domain 汇总状态，校验项目归属与权限。 | `mock/index.js` | `auth.js`、`domain/milestone.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`permissions.js`、`status.js`、`utils/date.js` |
+| `src/mock/api/project.js` | 项目 mock 接口（10 条）：列表（分页/scope）/增/改/删/置顶/移动/关闭/撤销/详情/动态流，写后触发 normalizeProjectStatuses。 | `mock/index.js` | `auth.js`、`constants/user.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`pagination.js`、`permissions.js`、`project-status.js`、`status.js`、`utils/date.js` |
+| `src/mock/api/task.js` | 任务 mock 接口（10 条）：列表/详情/增/改/删/认领/阻塞/解除/取消/恢复，全部状态流转走 domain 状态机并写事件日志。 | `mock/index.js` | `auth.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`permissions.js`、`project-status.js`、`utils/date.js` |
+| `src/mock/api/template.js` | 模板 mock 接口（5 条）：列表/增/改/删/套用；套用按相对日期生成任务与依赖并落库。 | `mock/index.js` | `auth.js`、`mock/db/index.js`、`mock/utils/id.js`、`mock/utils/response.js`、`permissions.js`、`project-status.js`、`status.js`、`utils/date.js` |
+| `src/mock/api/user.js` | 登录 mock 接口（2 条）：/api/login 校验账号密码返回 token_userId_时间戳；/api/info 返回当前用户。 | `mock/index.js` | `auth.js`、`mock/utils/response.js` |
+| `src/mock/db/index.js` | 内存数据库 + localStorage 持久化：按 seedVersion+指纹决定是否重置，db 对象供所有 mock 接口读写，save 统一写盘并在失败时提示。 | `auth.js`、`mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js` | `mock/db/seed/index.js`、`services.js` |
+| `src/mock/db/seed/index.js` | 种子装配：SEED_VERSION=19，按内容指纹判定重置，聚合 projects/milestones/tasks/members/users 为 defaultData。 | `mock/db/index.js` | `members.js`、`projects.js`、`tasks.js` |
+| `src/mock/db/seed/members.js` | 5 个种子成员与明文登录账号（admin/pm/member/agent/开发者），仅演示用。 | `mock/db/seed/index.js` | — |
+| `src/mock/db/seed/projects.js` | 5 个种子项目（双十一大促、官网改版、会员体系升级、618 复盘、PMS 开发记录）及 PMS 开发记录的项目/PM/作者常量。 | `mock/db/seed/index.js`、`tasks.js` | — |
+| `src/mock/db/seed/tasks.js` | 种子里程碑与任务：PMS 开发记录按交付物归并 13 条里程碑（保留提交 hash），另有手工待办/已取消任务与标准四段事件。 | `mock/db/seed/index.js` | `projects.js` |
+| `src/mock/services/auth.js` | 账号认证：从 token 解析用户 id、密码校验、停用检查、getCurrentUser；domain 的当前用户注入也在这里。 | `mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js`、`mock/api/user.js` | `constants/user.js`、`mock/db/index.js`、`services.js` |
+| `src/mock/utils/date.js` | 兼容层：把 mock 内部旧 import 路径转发到 src/utils/date.js。 | — | `utils/date.js` |
+| `src/mock/utils/id.js` | 兼容层：把 mock 内部旧 import 路径转发到 src/utils/id.js。 | `mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js` | `utils/id.js` |
+| `src/mock/utils/pagination.js` | mock 端简易分页 slice + total。 | `mock/api/project.js` | — |
+| `src/mock/utils/response.js` | 兼容层：把 mock 内部旧 import 路径转发到 src/utils/response.js。 | `mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js`、`mock/api/user.js` | `utils/response.js` |
+| `src/router/index.js` | 11 条 Hash 路由与登录守卫：全部组件懒加载；未登录跳 /login，token 存在时校验 /info，白名单只放行登录页。 | `main.js`、`userStore.js` | `constants/user.js`、`detail.vue`、`layout/index.vue`、`mine.vue`、`userAPI.js`、`views/Login/index.vue`、`views/field/index.vue`、`views/member/index.vue`、`views/milestone/index.vue`、`views/project/index.vue`、`views/task/index.vue`、`views/template/index.vue` |
+| `src/stores/fieldStore.js` | 字段配置缓存，按 order 排序，提供增删改和整体重排；表单弹窗按 targetType 取字段。 | `ProjectFormDialog.vue`、`TaskDrawer.vue`、`TaskFormDialog.vue`、`TemplateFormDialog.vue`、`detail.vue`、`views/field/index.vue`、`views/task/index.vue` | — |
+| `src/stores/memberStore.js` | 成员列表全局缓存与幂等初始化(initMembers)，并提供增删改；userStore 和多个页面共享同一份数据。 | `App.vue`、`ApplyTemplateDialog.vue`、`DemoViewers.vue`、`DrilldownPieChart.vue`、`MemberHandoverDialog.vue`、`ProjectFormDialog.vue`、`TaskCard.vue`、`TaskDrawer.vue`、`detail.vue`、`mine.vue`、`taskStore.js`、`useTaskBoardActions.js`、`views/member/index.vue`、`views/milestone/index.vue`、`views/project/index.vue`、`views/task/index.vue` | `async.js`、`userStore.js` |
+| `src/stores/milestoneStore.js` | 里程碑缓存（projectId 维度）与增删改，提供 refreshProject 让任务变更后重拉。 | `TaskDrawer.vue`、`detail.vue`、`views/milestone/index.vue`、`views/task/index.vue` | `api/milestone.js`、`async.js` |
+| `src/stores/projectStore.js` | 项目列表缓存，按 active/archived/all 三种 scope 分别幂等加载，提供增删改、关闭与撤销归档。 | `MemberHandoverDialog.vue`、`mine.vue`、`taskStore.js`、`views/milestone/index.vue`、`views/task/index.vue` | `async.js` |
+| `src/stores/system.js` | 侧栏折叠状态的极简 store（isCollapse / toggleCollapse），被 layout、header、aside 共用。 | `aside.vue`、`header.vue`、`layout/index.vue` | — |
+| `src/stores/taskStore.js` | 任务中心：按项目/全部加载、增删改与全部流转动作；派生 myPendingCount 侧栏徽标，并串联成员/项目/用户 store。 | `MemberHandoverDialog.vue`、`TaskDrawer.vue`、`aside.vue`、`detail.vue`、`mine.vue`、`useTaskBoardActions.js`、`views/milestone/index.vue`、`views/project/index.vue`、`views/task/index.vue` | `async.js`、`memberStore.js`、`my-tasks.js`、`projectStore.js`、`userStore.js` |
+| `src/stores/templateStore.js` | 模板列表缓存与增删改、套用动作；带 initPromise 防重复拉。 | `TemplatePickerDialog.vue`、`detail.vue`、`views/template/index.vue` | — |
+| `src/stores/userStore.js` | 登录态：token / userInfo、restoreUserInfo、login / logout；模块加载即恢复登录态，router 与页面共用。 | `ApplyTemplateDialog.vue`、`DemoViewers.vue`、`TemplatePickerDialog.vue`、`detail.vue`、`header.vue`、`memberStore.js`、`mine.vue`、`taskStore.js`、`useTaskBoardActions.js`、`views/Login/index.vue`、`views/field/index.vue`、`views/member/index.vue`、`views/milestone/index.vue`、`views/project/index.vue`、`views/task/index.vue`、`views/template/index.vue` | `constants/user.js`、`router/index.js`、`userAPI.js` |
+| `src/utils/async.js` | createIdempotentLoader / createKeyedIdempotentLoader 幂等加载器，收敛各 store 手写的 initPromise 防重复逻辑。 | `memberStore.js`、`milestoneStore.js`、`projectStore.js`、`taskStore.js` | — |
+| `src/utils/date.js` | 统一日期口径：todayLocal 用本地时区生成 YYYY-MM-DD（避免 UTC 差一天），nowISO 给事件打 UTC 时间戳。 | `buildTemplateDraft.js`、`detail.vue`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js`、`mock/utils/date.js`、`project-status.js`、`task-rules.js`、`views/milestone/index.vue` | — |
+| `src/utils/due.js` | 日期紧急度：diffDays 按本地零点算天数差，getDueLevel 按 overdue/urgent/soon/safe 分级，逾期判定唯一口径。 | `DetailTaskTable.vue`、`DueBadge.vue`、`domain/milestone.js`、`mine.vue`、`my-tasks.js`、`views/milestone/index.vue` | — |
+| `src/utils/id.js` | uid 前缀+时间戳随机 id，以及 idOf / idBeforeTail 从 mock 的 URL 里解析资源 id。 | `mock/utils/id.js`、`project-status.js`、`task-rules.js` | — |
+| `src/utils/my-tasks.js` | "我的任务"收件箱口径：按我负责/待我验收/我建的待认领分桶，并派生逾期桶；侧栏徽标与页面共用。 | `mine.vue`、`taskStore.js` | `due.js`、`permissions.js` |
+| `src/utils/permissions.js` | 全站唯一权限判定：admin/pm/member 全局角色与项目内 PM 授权分离，canManageProject / canReviewTask 等 17 个函数页面和 mock 共用。 | `TemplatePickerDialog.vue`、`detail.vue`、`mine.vue`、`mock/api/field.js`、`mock/api/member.js`、`mock/api/milestone.js`、`mock/api/project.js`、`mock/api/task.js`、`mock/api/template.js`、`my-tasks.js`、`useTaskBoardActions.js`、`views/field/index.vue`、`views/member/index.vue`、`views/milestone/index.vue`、`views/project/index.vue`、`views/task/index.vue`、`views/template/index.vue` | `constants/user.js` |
+| `src/utils/response.js` | mock 统一响应包 ok / fail（code/data/msg）。 | `mock/utils/response.js`、`task-rules.js` | — |
+| `src/views/Login/index.vue` | 登录页：表单校验、三个种子账号快捷填充、错误提示，登录后写 token 并跳回原目标路由。 | `router/index.js` | `userStore.js` |
+| `src/views/field/index.vue` | 字段配置页：任务/项目两套命名空间，5 种类型，必填/说明/选项/启停/排序/删除。 | `router/index.js` | `fieldStore.js`、`permissions.js`、`userStore.js` |
+| `src/views/member/index.vue` | 成员管理页：admin/pm/member 三泳道、搜索、停用、增删改与交接。 | `router/index.js` | `MemberDetailDialog.vue`、`MemberFormDialog.vue`、`MemberHandoverDialog.vue`、`MemberRoleLane.vue`、`constants/user.js`、`memberStore.js`、`permissions.js`、`userStore.js` |
+| `src/views/member/components/MemberDetailDialog.vue` | 成员详情弹窗：信息与负责项目/任务概览。 | `views/member/index.vue` | `constants/user.js` |
+| `src/views/member/components/MemberFormDialog.vue` | 成员新建/编辑弹窗：角色、岗位、账号与状态。 | `views/member/index.vue` | `constants/user.js` |
+| `src/views/member/components/MemberHandoverDialog.vue` | 成员交接弹窗：把该成员名下的项目 PM、任务负责人转移给他人。 | `views/member/index.vue` | `memberStore.js`、`projectStore.js`、`taskStore.js` |
+| `src/views/member/components/MemberRoleLane.vue` | 成员角色泳道容器：按角色分组渲染 MemberCard。 | `views/member/index.vue` | `views/member/components/card.vue` |
+| `src/views/member/components/card.vue` | 成员卡片：姓名、角色/岗位、状态与编辑入口。 | `MemberRoleLane.vue` | `constants/user.js` |
+| `src/views/milestone/index.vue` | 里程碑看板：按项目分组泳道（可折叠）、双坐标布局（横轴时间/横轴里程碑），状态由子任务汇总，只读。 | `router/index.js` | `due.js`、`memberStore.js`、`milestoneStore.js`、`permissions.js`、`projectStore.js`、`status.js`、`taskStore.js`、`userStore.js`、`utils/date.js` |
+| `src/views/project/detail.vue` | 项目详情总控：概览/任务/动态/成员四个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。 | `router/index.js` | `DetailActivity.vue`、`DetailHero.vue`、`DetailMemberList.vue`、`DetailMilestoneList.vue`、`DetailOverview.vue`、`DetailStats.vue`、`DetailTaskTable.vue`、`ProjectFormDialog.vue`、`TaskDrawer.vue`、`TemplateFormDialog.vue`、`buildTemplateDraft.js`、`constants/user.js`、`fieldStore.js`、`memberStore.js`、`milestoneStore.js`、`permissions.js`、`status.js`、`taskStore.js`、`templateStore.js`、`userStore.js`、`utils/date.js` |
+| `src/views/project/index.vue` | 项目看板：三条泳道（进行中/归档等）、项目卡、从模板创建、置顶/编辑/关闭归档，进入详情。 | `router/index.js` | `ProjectFormDialog.vue`、`TemplatePickerDialog.vue`、`api/project.js`、`constants/user.js`、`memberStore.js`、`permissions.js`、`taskStore.js`、`userStore.js`、`views/project/components/card.vue` |
+| `src/views/project/components/DetailActivity.vue` | 项目动态时间线：按事件类型用 EVENT_META 渲染图标、文案、色调与操作人。 | `DetailOverview.vue`、`detail.vue` | `event.js`、`status.js` |
+| `src/views/project/components/DetailHero.vue` | 详情头部：返回、项目名/图标/描述、状态主题色与编辑/归档/另存模板等操作按钮。 | `detail.vue` | — |
+| `src/views/project/components/DetailMemberList.vue` | 详情成员列表：展示角色、PM 标记与任务计数。 | `detail.vue` | — |
+| `src/views/project/components/DetailMilestoneList.vue` | 详情里程碑列表：用 deriveMilestoneStatus 汇总子任务状态，显示承诺/实际日期与延期标记。 | `detail.vue` | `domain/milestone.js`、`status.js` |
+| `src/views/project/components/DetailOverview.vue` | 概览 tab 容器：组合 DrilldownPieChart 与 DetailActivity。 | `detail.vue` | `DetailActivity.vue`、`DrilldownPieChart.vue` |
+| `src/views/project/components/DetailStats.vue` | 详情统计卡：任务分布、逾期/阻塞等数字，布局宽窄可切换，点击卡片带筛选跳到任务 tab。 | `detail.vue` | — |
+| `src/views/project/components/DetailTaskTable.vue` | 详情任务表：带状态/负责人/逾期/阻塞筛选，行点击打开任务抽屉。 | `detail.vue` | `DueBadge.vue`、`due.js`、`status.js` |
+| `src/views/project/components/DrilldownPieChart.vue` | Highcharts 下钻饼图：任务状态与负责人分布，点击切片下钻明细。 | `DetailOverview.vue` | `memberStore.js` |
+| `src/views/project/components/ProjectFormDialog.vue` | 项目新建/编辑弹窗：字段配置驱动的动态表单，负责人与成员选择。 | `detail.vue`、`views/project/index.vue` | `fieldStore.js`、`memberStore.js`、`status.js` |
+| `src/views/project/components/card.vue` | 项目卡片：类型图标、阶段标签、优先级、负责人/成员头像与"正在查看"演示头像。 | `views/project/index.vue` | `DemoViewers.vue`、`status.js` |
+| `src/views/project/composables/buildTemplateDraft.js` | 把项目模板（字段+任务清单+相对日期+依赖）转成可提交的项目草稿。 | `detail.vue` | `utils/date.js` |
+| `src/views/task/index.vue` | 任务看板总控：四泳道、筛选、认领/指派/提交/验收/驳回/阻塞/取消/恢复等动作，协调抽屉与各弹窗。 | `router/index.js` | `AssignTaskDialog.vue`、`CanceledTaskSection.vue`、`TaskBoardColumn.vue`、`TaskBoardToolbar.vue`、`TaskDrawer.vue`、`TaskFormDialog.vue`、`fieldStore.js`、`memberStore.js`、`milestoneStore.js`、`permissions.js`、`projectStore.js`、`status.js`、`taskStore.js`、`useTaskBoardActions.js`、`userStore.js` |
+| `src/views/task/mine.vue` | 我的任务：逾期告警条 + 四张轻重缓急卡（第一道筛选）+ 归属 tab（第二道，正交），跨项目只读聚合。 | `router/index.js` | `DueBadge.vue`、`TaskDrawer.vue`、`due.js`、`memberStore.js`、`my-tasks.js`、`permissions.js`、`projectStore.js`、`status.js`、`taskStore.js`、`userStore.js` |
+| `src/views/task/components/AssignTaskDialog.vue` | 指派任务弹窗：从成员中挑选负责人。 | `views/task/index.vue` | — |
+| `src/views/task/components/CanceledTaskSection.vue` | 已取消任务折叠区：复用 TaskCard 展示与恢复入口。 | `views/task/index.vue` | `TaskCard.vue` |
+| `src/views/task/components/TaskBoardColumn.vue` | 看板单泳道：渲染标题、提示与 TaskCard 列表，把卡片事件上抛给看板总控。 | `views/task/index.vue` | `TaskCard.vue` |
+| `src/views/task/components/TaskBoardToolbar.vue` | 看板工具栏：搜索、筛选与新建任务入口。 | `views/task/index.vue` | — |
+| `src/views/task/components/TaskCard.vue` | 任务卡：标题/优先级/负责人/截止徽标/前置任务提示与按权限显示的动作按钮。 | `CanceledTaskSection.vue`、`TaskBoardColumn.vue` | `DemoViewers.vue`、`DueBadge.vue`、`memberStore.js` |
+| `src/views/task/components/TaskDrawer.vue` | 任务抽屉：详情、三段式描述、事件时间线、依赖信息与操作入口。 | `detail.vue`、`mine.vue`、`views/task/index.vue` | `DueBadge.vue`、`event.js`、`fieldStore.js`、`memberStore.js`、`milestoneStore.js`、`status.js`、`taskStore.js` |
+| `src/views/task/components/TaskFormDialog.vue` | 任务新建/编辑弹窗：字段配置驱动，含计划日期、前置任务与优先级。 | `views/task/index.vue` | `fieldStore.js`、`status.js` |
+| `src/views/task/composables/useTaskBoardActions.js` | 抽离看板动作处理：认领、指派、流转、取消等，统一调用 store 与权限判断。 | `views/task/index.vue` | `memberStore.js`、`permissions.js`、`taskStore.js`、`userStore.js` |
+| `src/views/template/index.vue` | 模板列表页：启用/停用、编辑、套用入口。 | `router/index.js` | `ApplyTemplateDialog.vue`、`TemplateFormDialog.vue`、`permissions.js`、`templateStore.js`、`userStore.js` |
+| `src/views/template/components/ApplyTemplateDialog.vue` | 套用模板弹窗：填项目信息、确认生成的任务清单与相对日期。 | `TemplatePickerDialog.vue`、`views/template/index.vue` | `constants/user.js`、`memberStore.js`、`userStore.js` |
+| `src/views/template/components/TemplateFormDialog.vue` | 模板表单弹窗：基础信息、字段选择与任务清单编辑器。 | `TemplatePickerDialog.vue`、`detail.vue`、`views/template/index.vue` | `TemplateTaskEditor.vue`、`fieldStore.js`、`status.js` |
+| `src/views/template/components/TemplatePickerDialog.vue` | 模板选择器：创建项目时挑选模板并预览。 | `views/project/index.vue` | `ApplyTemplateDialog.vue`、`TemplateFormDialog.vue`、`permissions.js`、`templateStore.js`、`userStore.js` |
+| `src/views/template/components/TemplateTaskEditor.vue` | 模板内任务编辑：标题、优先级、相对开始日期、工期与依赖顺序。 | `TemplateFormDialog.vue` | `status.js` |
+
+### 根目录与支撑文件
+
+| 文件 | 作用 |
+|---|---|
+| `src/styles/index.css` | 全局样式：reset、主题变量、布局及卡片/表格等重复出现的样式。 |
+| `tests/auth.test.js` | 登录接口测试：账号密码校验、停用账号拒绝、token 解析。 |
+| `tests/domain-rules.test.js` | domain 纯函数测试（不加载 mock）：阶段推导、状态机、依赖校验、变更 diff。 |
+| `tests/due.test.js` | 日期紧急度测试：diffDays 按本地时区、getDueLevel 分级边界。 |
+| `tests/milestone.test.js` | 里程碑纯规则测试：子任务汇总状态、延期明细、项目阶段推导。 |
+| `tests/mock-api-403.test.js` | 接口级 403 测试：直接调 mock handler，验证服务端权限兜底而非只看前端按钮。 |
+| `tests/my-tasks.test.js` | 我的任务收件箱口径测试：分桶、逾期判定、计数。 |
+| `tests/on-demand.test.js` | 按需引入守卫测试：扫描 el-* 标签与具名导入，核对样式与注册齐全；守卫 locale / ElMessage / v-loading 静默失效。 |
+| `tests/permissions.test.js` | 权限规则测试：角色与项目内 PM 授权、验收权限与职责分离约定。 |
+| `tests/seed-signature.test.js` | 种子重置策略测试：版本+指纹四象限（含"本地版本更新不重置"防旧 bundle 冲刷）。 |
+| `tests/seed.test.js` | 种子数据合法性测试：项目/里程碑/任务日期在项目周期内、依赖 id 有效。 |
+| `tests/alias-hooks.mjs` | Node 测试用的 @ → src 别名解析钩子。 |
+| `tests/register-alias.mjs` | 注册别名钩子，使 node --test 能 import mock/api/*。 |
+| `scripts/measure-dist.mjs` | 产物体积测量：zlib level 9 统计 dist/assets 各文件 raw+gzip，并从 index.html 提取首屏请求。 |
+| `scripts/measure-any.mjs` | 同上的通用版，可指定任意构建目录。 |
+| `.github/workflows/ci.yml` | PR 与非 master 分支 push 的 CI：装依赖 → 单元测试 → 生产构建。 |
+| `docs/diagrams/capability-radar.svg` | README 能力形状雷达图（八轴：看板流转/任务状态机/项目生命周期/配置化模板/里程碑汇总/甘特CPM/协作后端/迭代管理）。 |
+| `docs/screenshots/project-board.png` | README 项目看板截图。 |
+
+### 一条完整的调用链示例（从点击到落库）
+
+以"成员在任务看板认领任务"为例，把上面的文件串起来：
+
+1. `src/views/task/components/TaskCard.vue` 的"认领"按钮 → `src/views/task/index.vue` 监听事件 → `src/views/task/composables/useTaskBoardActions.js` 做权限判断（`src/utils/permissions.js`）
+2. → `src/stores/taskStore.js` 的 claimTask → `src/api/task.js` 的 `POST /api/tasks/:id/claim`
+3. → `src/api/request.js` 拦截器先 `await ensureMock()`（`src/api/mockGate.js` 动态加载 `src/mock/index.js`），再带上 Bearer token
+4. → `src/mock/api/task.js` 注册的 handler → `src/domain/task-rules.js` 校验状态机 `ALLOWED_TRANSITIONS`
+5. → `src/mock/db/index.js` 的 `db` 内存对象改数据 + `save()` 写回 `localStorage['pm_mock_db']`
+6. → `src/domain/project-status.js` 的 `syncProjectStatus` 顺带推进项目阶段 → 页面重新渲染
+
+理解这条链，就理解了整个项目：**页面只做编排，规则在 domain，数据在 mock/db，存储是浏览器 localStorage**。接真实后端时，替换 `src/api/request.js` 的 baseURL、关掉 `VITE_USE_MOCK`，上面除 mock 层外的文件都不用改。
 
 <details>
 <summary>数据存储与重置（含种子版本 / 指纹判定）</summary>
