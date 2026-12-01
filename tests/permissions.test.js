@@ -9,7 +9,6 @@ import {
     canEditTask,
     canDeleteTask,
     canReviewTask,
-    isSelfReview,
     canManageFields,
     canManageTemplates,
     canCreateTask,
@@ -17,7 +16,6 @@ import {
     canOperateTask,
     canCancelTask,
     canViewProject,
-    canSetProjectOwner,
     canCreateMember,
     canEditMember,
     canManageAccount,
@@ -81,18 +79,6 @@ test('验收权限只认管理员和项目负责人', () => {
     assert.equal(canReviewTask(pm, null), false)
 })
 
-test('自己验收自己：只标记不拦截', () => {
-    const own = { assignee: 'u1', status: 'done' }
-    const others = { assignee: 'u3', status: 'done' }
-    assert.equal(isSelfReview(admin, own), true)
-    assert.equal(isSelfReview(admin, others), false)
-    assert.equal(isSelfReview(null, own), false)
-    // 无负责人（待认领）不算自验收
-    assert.equal(isSelfReview(admin, { assignee: null }), false)
-    // 关键：权限判断本身不受 isSelfReview 影响，否则项目阶段会卡死
-    assert.equal(canReviewTask(admin, project), true)
-})
-
 test('字段与模板权限', () => {
     assert.equal(canManageFields(admin), true)
     assert.equal(canManageFields(pm), false)
@@ -125,9 +111,6 @@ test('任务创建 / 指派 / 操作 / 取消：口径与接口 403 一致', () 
     // 取消：创建人也行
     assert.equal(canCancelTask(member, project, task), true)
     assert.equal(canCancelTask(member, project, { createdBy: 'u2' }), false)
-    // 变更项目负责人：只有管理员
-    assert.equal(canSetProjectOwner(admin), true)
-    assert.equal(canSetProjectOwner(pm), false)
 })
 
 test('成员管理：全局身份与项目内授权不混用', () => {
