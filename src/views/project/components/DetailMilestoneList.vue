@@ -1,11 +1,12 @@
 /**
  * src/views/project/components/DetailMilestoneList.vue
- * 详情里程碑列表：用 deriveMilestoneStatus 汇总子任务状态，显示承诺/实际日期与延期标记。
+ * 详情里程碑表：与任务表同款筛选 + el-table 布局，状态由子任务汇总，延期标记用统一逾期徽标。
  */
 <script setup>
-import { computed } from 'vue'
-import { Flag, WarningFilled } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { Flag } from '@element-plus/icons-vue'
 import { TASK_STATUS_LABEL } from '@/constants/status'
+import DueBadge from '@/components/DueBadge.vue'
 import { deriveMilestoneStatus, milestoneDelayDetails } from '@/domain/milestone'
 
 const props = defineProps({
@@ -16,10 +17,15 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-board'])
 
-const STATUS_COLOR = {
-  todo: '#909399', doing: '#409eff', done: '#e6a23c',
-  accepted: '#67c23a', canceled: '#c0c4cc'
-}
+const statusFilter = ref('all')
+const onlyOverdue = ref(false)
+const statusOptions = [
+  { value: 'todo', label: '待办' },
+  { value: 'doing', label: '进行中' },
+  { value: 'done', label: '待验收' },
+  { value: 'accepted', label: '已验收' },
+  { value: 'canceled', label: '已取消' }
+]
 
 const rows = computed(() => props.milestones.map((m) => {
   const children = props.tasks.filter((t) => t.milestoneId === m.id && !t.deletedAt)
@@ -32,63 +38,96 @@ const rows = computed(() => props.milestones.map((m) => {
   return { ...m, derivedStatus: status, total: children.length, done, committed, overdue }
 }))
 
+const filteredRows = computed(() => rows.value.filter((m) => {
+  if (statusFilter.value !== 'all' && m.derivedStatus !== statusFilter.value) return false
+  if (onlyOverdue.value && !m.overdue) return false
+  return true
+}))
+
+const rowClassName = ({ row }) => (row.overdue ? 'ms-row is-overdue' : 'ms-row')
 const statusText = (s) => TASK_STATUS_LABEL[s] || s
-const statusColor = (s) => STATUS_COLOR[s] || STATUS_COLOR.todo
 </script>
 
 <template>
   <div class="milestone-list">
-    <div class="ms-toolbar">
-      <div>
-        <div class="ms-title">项目里程碑</div>
-        <div class="ms-hint">按交付物看阶段刻度；状态由下面的子任务汇总，点「里程碑看板」查看时间线。</div>
-      </div>
-      <el-button type="primary" plain :icon="Flag" @click="emit('open-board')">打开里程碑看板</el-button>
+    <div class="task-toolbar">
+      <el-select v-model="statusFilter" size="small" style="width: 140px">
+        <el-option label="全部状态" value="all" />
+        <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
+      </el-select>
+      <el-checkbox v-model="onlyOverdue" size="small">仅看逾期</el-checkbox>
+      <span class="toolbar-count">共 {{ filteredRows.length }} 条</span>
+      <el-button class="toolbar-board" type="primary" plain :icon="Flag" @click="emit('open-board')">里程碑看板</el-button>
     </div>
-    <div v-if="rows.length" class="ms-grid">
-      <div v-for="m in rows" :key="m.id" class="ms-card" :class="{ 'is-overdue': m.overdue }">
-        <div class="ms-card-head">
-          <span class="ms-code">{{ m.code || 'M' }}</span>
-          <span class="ms-name">{{ m.title }}</span>
-          <span class="ms-status" :style="{ color: statusColor(m.derivedStatus), background: statusColor(m.derivedStatus) + '1f' }">
-            {{ statusText(m.derivedStatus) }}
+
+    <el-table :data="filteredRows" stripe style="width: 100%" empty-text="暂无里程碑" :row-class-name="rowClassName">
+      <el-table-column label="里程碑" min-width="240">
+        <template #default="{ row }">
+          <div class="ms-title-cell">
+            <span class="ms-code">{{ row.code || 'M' }}</span>
+            <span class="ms-name">{{ row.title }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="负责人" width="120">
+        <template #default="{ row }">
+          <span v-if="row.owner">{{ memberName(row.owner) }}</span>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="110">
+        <template #default="{ row }">
+          <span class="status-text" :class="`st-${row.derivedStatus}`">
+            {{ statusText(row.derivedStatus) }}
           </span>
-        </div>
-        <div v-if="m.desc" class="ms-desc">{{ m.desc }}</div>
-        <div class="ms-meta">
-          <span>负责人：{{ memberName(m.owner) || '—' }}</span>
-          <span>计划：{{ m.startDate || '—' }} · 工期 {{ m.duration || 1 }} 天</span>
-          <span>承诺截止：{{ m.committed || '—' }}</span>
-          <span v-if="m.overdue" class="ms-overdue"><el-icon><WarningFilled /></el-icon> 逾期</span>
-        </div>
-        <div class="ms-progress">
-          <el-progress :percentage="m.total ? Math.round((m.done / m.total) * 100) : 0" :stroke-width="5" />
-          <span class="ms-count">{{ m.done }}/{{ m.total }} 子任务已验收</span>
-        </div>
-      </div>
-    </div>
-    <el-empty v-else description="这个项目还没有里程碑" />
+        </template>
+      </el-table-column>
+      <el-table-column label="子任务" width="110">
+        <template #default="{ row }">
+          <span :class="{ 'ms-done': row.total && row.done === row.total }">{{ row.done }}/{{ row.total }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="计划" width="150">
+        <template #default="{ row }">
+          <span v-if="row.startDate">{{ row.startDate }} · {{ row.duration || 1 }} 天</span>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="承诺截止" width="150">
+        <template #default="{ row }">
+          <span v-if="row.committed" class="due-cell">
+            {{ row.committed }}
+            <DueBadge :due-date="row.committed" :status="row.derivedStatus" />
+          </span>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+    </el-table>
   </div>
 </template>
 
 <style scoped lang="scss">
-.milestone-list { padding: 4px 0; }
-.ms-toolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
-.ms-title { font-size: 14px; font-weight: 600; color: #1f2430; }
-.ms-hint { margin-top: 4px; font-size: 12px; color: #9ca3af; }
-.ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.ms-card { padding: 14px 16px; background: #fff; border: 1px solid #e8eaef; border-radius: 12px;
-  &.is-overdue { border-color: #fecdd3; background: #fff8f9; }
+.task-toolbar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+  .toolbar-count { font-size: 12px; color: #9ca3af; }
+  .toolbar-board { margin-left: auto; }
 }
-.ms-card-head { display: flex; align-items: center; gap: 8px; }
-.ms-code { padding: 2px 8px; font-size: 11px; font-weight: 700; color: #6366f1; background: #eef2ff; border-radius: 6px; }
-.ms-name { flex: 1; font-size: 14px; font-weight: 600; color: #1f2430; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ms-status { padding: 2px 8px; font-size: 11px; border-radius: 999px; }
-.ms-desc { margin-top: 8px; font-size: 12px; line-height: 1.6; color: #6b7280; white-space: pre-line; }
-.ms-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 11px; color: #9ca3af; }
-.ms-overdue { display: inline-flex; align-items: center; gap: 3px; color: #f43f5e; }
-.ms-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.ms-progress :deep(.el-progress) { flex: 1; }
-.ms-count { flex: none; font-size: 11px; color: #9ca3af; }
-@media (max-width: 900px) { .ms-grid { grid-template-columns: 1fr; } }
+:deep(.ms-row.is-overdue) {
+  background: #fff7f7;
+  td { color: #b91c1c; }
+  .ms-name { color: #b91c1c; }
+}
+.ms-title-cell { display: flex; align-items: center; gap: 8px; }
+.ms-code { flex: none; padding: 2px 8px; font-size: 11px; font-weight: 700; color: #6366f1; background: #eef2ff; border-radius: 6px; }
+.ms-name { font-weight: 500; color: #1f2430; }
+.status-text { font-size: 12px;
+  &.st-todo { color: #909399; }
+  &.st-doing { color: #409eff; }
+  &.st-done { color: #e6a23c; }
+  &.st-accepted { color: #67c23a; }
+  &.st-canceled { color: #9ca3af; }
+}
+.ms-done { color: #67c23a; font-weight: 600; }
+.due-cell { display: inline-flex; align-items: center; gap: 6px; }
+.muted { color: #9ca3af; font-style: italic; }
 </style>
