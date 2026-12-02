@@ -6,7 +6,7 @@ import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
 import { canManageFields } from '@/utils/permissions'
 import { uid } from '@/utils/id'
-import { fail, ok } from '../utils/response.js'
+import { fail, ok } from '@/utils/response.js'
 
 // 第一版只服务任务字段；类型保持最小可用集合
 const TYPES = ['text', 'textarea', 'number', 'date', 'select']

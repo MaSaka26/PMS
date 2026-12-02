@@ -4,24 +4,24 @@
  */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { createIdempotentLoader } from '@/utils/async'
+import { createKeyedIdempotentLoader } from '@/utils/async'
 import { getMilestones as fetchMilestones, getMilestone as fetchMilestone, createMilestone as createMilestoneApi, updateMilestone as updateMilestoneApi, deleteMilestone as deleteMilestoneApi } from '@/api/milestone'
 
 export const useMilestoneStore = defineStore('milestone', () => {
   const milestoneMap = ref({})
   const milestoneDetail = ref(null)
 
-  const milestoneList = createIdempotentLoader(async (projectId = '') => {
+  // 按 projectId 隔离：空串代表全量，具体 id 代表单个项目。
+  // 用 keyed loader 而不是单 pending 版本，避免并发拉两个项目时互相顶掉返回结果。
+  const load = createKeyedIdempotentLoader(async (projectId = '') => {
     const list = await fetchMilestones(projectId ? { projectId } : {}) || []
     for (const m of list) milestoneMap.value[m.id] = m
     return list
   })
 
-  const refreshProject = async (projectId) => {
-    const list = await fetchMilestones({ projectId }) || []
-    for (const m of list) milestoneMap.value[m.id] = m
-    return list
-  }
+  // 看板拉全量；详情页在任务变更后按项目重拉
+  const milestoneList = () => load('')
+  const refreshProject = (projectId) => load(projectId)
 
   const openDetail = async (id) => {
     milestoneDetail.value = await fetchMilestone(id)

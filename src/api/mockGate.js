@@ -27,5 +27,3 @@ export function ensureMock() {
   }
   return pending
 }
-
-export const mockEnabled = ENABLED

@@ -4,7 +4,7 @@
  */
 import Mock from 'mockjs'
 import { authenticate, getCurrentUser } from '../services/auth.js'
-import { ok } from '../utils/response.js'
+import { ok } from '@/utils/response.js'
 
 // 登录：账号密码来自 users，身份与状态来自 members
 Mock.mock('/api/login', 'post', (options) => {

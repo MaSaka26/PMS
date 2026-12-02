@@ -12,17 +12,17 @@ const parseTokenUserId = () => {
   return match ? match[1] : ''
 }
 
-export const memberOf = (id) =>
+const memberOf = (id) =>
   (db.members || []).find((member) => member.id === id) || null
 
-export const findByCredentials = (username, password) =>
+const findByCredentials = (username, password) =>
   (db.users || []).find(
     (user) => user.username === username && user.password === password
   ) || null
 
 // 用户信息以 members 为准：姓名、角色、岗位、启用状态
 // member 可传入已查到的结果，避免同一请求里重复 find
-export const toPublicUser = (user, member = memberOf(user.id)) => {
+const toPublicUser = (user, member = memberOf(user.id)) => {
   const { password: _pw, ...safe } = user
   return {
     ...safe,

@@ -7,7 +7,7 @@ import { db, save } from '../db/index.js'
 import { canManageProject } from '@/utils/permissions'
 import { uid } from '@/utils/id'
 import { nowISO, todayLocal } from '@/utils/date.js'
-import { fail, ok } from '../utils/response.js'
+import { fail, ok } from '@/utils/response.js'
 import { getCurrentUser } from '../services/auth.js'
 import { deriveMilestoneStatus, milestoneDelayDetails } from '@/domain/milestone.js'
 

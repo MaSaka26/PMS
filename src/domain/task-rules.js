@@ -101,7 +101,8 @@ export const stripEvents = (task) => {
 // accepted → doing: PM/admin 重开（必须填原因）
 // todo/doing/done → canceled : 取消（必须填原因）
 // canceled → todo : 恢复
-export const ALLOWED_TRANSITIONS = {
+// 状态机：只在本文件内被 validateTransition 读取，不对外导出
+const ALLOWED_TRANSITIONS = {
     todo: ['doing', 'canceled'],
     doing: ['done', 'canceled'],
     done: ['doing', 'accepted', 'canceled'],

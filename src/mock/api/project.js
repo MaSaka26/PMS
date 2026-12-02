@@ -10,8 +10,7 @@ import { PROJECT_STATUS } from '@/constants/status'
 import { ROLE } from '@/constants/user'
 import { nowISO, todayLocal } from '@/utils/date'
 import { idBeforeTail, uid } from '@/utils/id'
-import { paginate } from '../utils/pagination.js'
-import { fail, ok } from '../utils/response.js'
+import { fail, ok } from '@/utils/response.js'
 
 import { getCurrentUser } from '../services/auth.js'
 
@@ -64,7 +63,8 @@ Mock.mock(/\/api\/projects(\?.*)?$/, 'get', (options) => {
   }
   // 读取时兜底：把任务已经推进、但项目状态还落后的数据补上
   normalizeProjectStatuses(list)
-  return ok(paginate(list, page, size))
+  const start = (page - 1) * size
+  return ok({ list: list.slice(start, start + size), total: list.length })
 })
 
 // 新增：新项目状态固定为立项，负责人必须出现在成员里
