@@ -1,6 +1,6 @@
 /**
  * src/stores/userStore.js
- * 登录态：token / userInfo、restoreUserInfo、login / logout；模块加载即恢复登录态，router 与页面共用。
+ * 登录态：token / userInfo、restoreUserInfo、login / logout；首次 useUserStore() 创建 store 时恢复登录态，router 与页面共用。
  */
 import { defineStore } from "pinia";
 import { ref, computed } from "vue";
@@ -19,8 +19,8 @@ export const useUserStore = defineStore("user", () => {
   // 是否已登录
   const isLogged = computed(() => !!token.value);
 
-  // 模块加载时自动恢复 userInfo（刷新页面 / 直接访问受保护路由时）
-  // 用一个 promise 让调用方可以 await 等数据到位
+  // 首次 useUserStore() 创建 store 时恢复 userInfo（刷新页面 / 直接访问受保护路由时），
+  // 不是模块求值时执行；用一个 promise 让调用方可以 await 等数据到位
   // redirect=false：由调用方自行决定跳转（路由守卫），避免"store 已跳、守卫又跳"的重复导航
   let restorePromise = null;
   const restoreUserInfo = ({ redirect = true } = {}) => {
@@ -53,7 +53,7 @@ export const useUserStore = defineStore("user", () => {
       });
     return restorePromise;
   };
-  // 立即执行；跳转交给路由守卫，避免与守卫的返回值重复导航
+  // 创建 store 即执行；跳转交给路由守卫，避免与守卫的返回值重复导航
   restoreUserInfo({ redirect: false });
 
   // 登录：调 /login → 存 token → 拉 userInfo
