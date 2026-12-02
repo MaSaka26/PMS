@@ -21,8 +21,9 @@ export const useUserStore = defineStore("user", () => {
 
   // 模块加载时自动恢复 userInfo（刷新页面 / 直接访问受保护路由时）
   // 用一个 promise 让调用方可以 await 等数据到位
+  // redirect=false：由调用方自行决定跳转（路由守卫），避免"store 已跳、守卫又跳"的重复导航
   let restorePromise = null;
-  const restoreUserInfo = () => {
+  const restoreUserInfo = ({ redirect = true } = {}) => {
     if (restorePromise) return restorePromise;
     if (!token.value) {
       return Promise.resolve(null);
@@ -33,12 +34,12 @@ export const useUserStore = defineStore("user", () => {
         return user;
       })
       .catch(() => {
-        // token 失效 / 账号被停用：清掉登录态并退回登录页
+        // token 失效 / 账号被停用：清掉登录态
         token.value = "";
         userInfo.value = null;
         localStorage.removeItem(TOKEN_KEY);
         const current = router.currentRoute.value;
-        if (current.meta?.public !== true && current.path !== "/login") {
+        if (redirect && current.meta?.public !== true && current.path !== "/login") {
           router.push({
             path: "/login",
             query: { redirect: current.fullPath || "/project/board" },
@@ -52,8 +53,8 @@ export const useUserStore = defineStore("user", () => {
       });
     return restorePromise;
   };
-  // 立即执行（刷新页面时 pinia createStore 的同步代码就会跑到这里）
-  restoreUserInfo();
+  // 立即执行；跳转交给路由守卫，避免与守卫的返回值重复导航
+  restoreUserInfo({ redirect: false });
 
   // 登录：调 /login → 存 token → 拉 userInfo
   const login = async (username, password) => {
@@ -67,20 +68,6 @@ export const useUserStore = defineStore("user", () => {
     const redirect = router.currentRoute.value.query.redirect || "/project/board";
     router.push(redirect);
     return res.user;
-  };
-
-  // 刷新 / 启动时恢复 userInfo（token 还在的情况下）
-  const getUserInfoData = async () => {
-    if (!token.value) return null;
-    try {
-      // request.js 拆包后，res 就是 user 对象本身
-      userInfo.value = await getInfo();
-      return userInfo.value;
-    } catch {
-      // token 失效，清掉
-      logoutUser(false);
-      return null;
-    }
   };
 
   // 退出登录
@@ -98,7 +85,6 @@ export const useUserStore = defineStore("user", () => {
     isLogged,
     login,
     restoreUserInfo,
-    getUserInfoData,
     logoutUser,
   };
 });

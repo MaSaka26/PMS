@@ -21,9 +21,9 @@ export const findByCredentials = (username, password) =>
   ) || null
 
 // 用户信息以 members 为准：姓名、角色、岗位、启用状态
-export const toPublicUser = (user) => {
+// member 可传入已查到的结果，避免同一请求里重复 find
+export const toPublicUser = (user, member = memberOf(user.id)) => {
   const { password: _pw, ...safe } = user
-  const member = memberOf(user.id)
   return {
     ...safe,
     name: member?.name ?? user.name,
@@ -41,7 +41,7 @@ export const authenticate = (username, password) => {
   if (member && member.active === false) {
     return { code: 403, msg: '账号已停用，请联系管理员' }
   }
-  return { user: toPublicUser(user) }
+  return { user: toPublicUser(user, member) }
 }
 
 // 当前登录用户；已停用或 token 无效时返回 null
@@ -52,7 +52,7 @@ export const getCurrentUser = () => {
   if (!user) return null
   const member = memberOf(id)
   if (member && member.active === false) return null
-  return toPublicUser(user)
+  return toPublicUser(user, member)
 }
 
 // domain 层需要「当前用户」时用它；auth 依赖 db，等 db 加载完再注入，避免循环依赖

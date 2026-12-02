@@ -3,7 +3,6 @@
  * 11 条 Hash 路由与登录守卫：全部组件懒加载；未登录跳 /login，token 存在时校验 /info，白名单只放行登录页。
  */
 import { createRouter, createWebHashHistory } from "vue-router"
-import { getInfo } from "@/api/userAPI";
 import { TOKEN_KEY } from "@/constants/user";
 
 const router = createRouter({
@@ -106,17 +105,23 @@ router.beforeEach(async (to) => {
   }
 
   if (token !== verifiedToken) {
-    try {
-      await getInfo();
-      verifiedToken = token;
-    } catch {
-      localStorage.removeItem(TOKEN_KEY);
+    // 动态导入 store：userStore 静态 import 了 router，顶层再 import 会形成循环依赖。
+    // 复用 store 的 /info 请求，避免守卫与 store 初始化各发一次。
+    const { useUserStore } = await import("@/stores/userStore");
+    const userStore = useUserStore();
+    const user =
+      userStore.userInfo ||
+      (await userStore.restoreUserInfo({ redirect: false }));
+
+    if (!user) {
       verifiedToken = "";
+      // 不调用 router.push：直接返回重定向以取消当前导航，避免与 store 内部跳转并发
       return {
         path: "/login",
         query: { redirect: to.fullPath },
       };
     }
+    verifiedToken = token;
   }
 
   return true;
