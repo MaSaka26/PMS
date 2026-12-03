@@ -67,7 +67,8 @@ export const pendingDepsOf = (task, tasks) =>
 // ——— 事件日志：全系统唯一写入口 ———
 // 任何 handler 都不允许直接 task.events.push，必须走这里，避免漏记
 export const logEvent = (task, { type, by, reason, from, to, changes, batchId }) => {
-    const user = domainServices().getCurrentUser()
+    // 显式给了 by 就不必依赖注入的当前用户：让纯逻辑（如套模板生成任务）也能直接调用
+    const user = by ? null : domainServices().getCurrentUser()
     const event = {
         id: uid('ev'),
         taskId: task.id,

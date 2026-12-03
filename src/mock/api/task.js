@@ -23,6 +23,16 @@ import { nowISO, todayLocal } from '@/utils/date'
 import { idBeforeTail, idOf, uid } from '@/utils/id'
 import { fail, ok } from '@/utils/response.js'
 
+// 详情类写操作的统一前置：取任务 + 所属项目，并做软删除与归档守卫。
+// 返回 { task, project } 或 { error }，调用方拿 error 直接 return。
+const taskContext = (id) => {
+  const task = db.tasks.find((t) => t.id === id)
+  if (!task || task.deletedAt) return { error: fail(404, '任务不存在') }
+  const project = db.projects.find((p) => p.id === task.projectId)
+  const error = guardProject(project)
+  return error ? { error } : { task, project }
+}
+
 // ——— 列表：过滤软删除，支持 projectId ———
 Mock.mock(/\/api\/tasks(\?.*)?$/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
@@ -289,12 +299,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+$/, 'put', (options) => {
 
 // ——— 删除：软删除（保留数据与事件，供追溯） ———
 Mock.mock(/\/api\/tasks\/[\w-]+$/, 'delete', (options) => {
-  const id = idOf(options.url)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(idOf(options.url))
+  if (error) return error
   const user = getCurrentUser()
   if (!canReviewTask(user, project)) return fail(403, '只有项目负责人或管理员可以删除任务')
 
@@ -310,11 +316,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/claim$/, 'post', (options) => {
   // url 形如 /api/tasks/task_seed_2/claim，取倒数第二段才是任务 id
   const id = idBeforeTail(options.url)
   const body = JSON.parse(options.body)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(id)
+  if (error) return error
   if (task.assignee) return fail(400, '任务已被指派，无法认领')
   const user = getCurrentUser()
   if (!user) return fail(401, '请先登录')
@@ -340,11 +343,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/claim$/, 'post', (options) => {
 Mock.mock(/\/api\/tasks\/[\w-]+\/block$/, 'post', (options) => {
   const id = idBeforeTail(options.url)
   const body = JSON.parse(options.body)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(id)
+  if (error) return error
 
   const user = getCurrentUser()
   if (!(canReviewTask(user, project) || task.assignee === user?.id)) {
@@ -369,12 +369,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/block$/, 'post', (options) => {
 })
 
 Mock.mock(/\/api\/tasks\/[\w-]+\/unblock$/, 'post', (options) => {
-  const id = idBeforeTail(options.url)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(idBeforeTail(options.url))
+  if (error) return error
 
   const user = getCurrentUser()
   if (!(canReviewTask(user, project) || task.assignee === user?.id)) {
@@ -395,11 +391,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/unblock$/, 'post', (options) => {
 Mock.mock(/\/api\/tasks\/[\w-]+\/cancel$/, 'post', (options) => {
   const id = idBeforeTail(options.url)
   const body = JSON.parse(options.body)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(id)
+  if (error) return error
 
   const user = getCurrentUser()
   const allowed = canReviewTask(user, project) || task.createdBy === user?.id
@@ -424,12 +417,8 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/cancel$/, 'post', (options) => {
 })
 
 Mock.mock(/\/api\/tasks\/[\w-]+\/restore$/, 'post', (options) => {
-  const id = idBeforeTail(options.url)
-  const task = db.tasks.find((t) => t.id === id)
-  if (!task || task.deletedAt) return fail(404, '任务不存在')
-  const project = db.projects.find((p) => p.id === task.projectId)
-  const guard = guardProject(project)
-  if (guard) return guard
+  const { task, project, error } = taskContext(idBeforeTail(options.url))
+  if (error) return error
 
   const user = getCurrentUser()
   if (!canReviewTask(user, project)) return fail(403, '只有项目负责人或管理员可以恢复任务')

@@ -35,3 +35,9 @@ export const TASK_STATUS_LABEL = {
   accepted: '已验收',
   canceled: '已取消',
 }
+
+// 状态筛选项：由标签派生，改文案时筛选器自动同步
+export const TASK_STATUS_OPTIONS = Object.entries(TASK_STATUS_LABEL).map(([value, label]) => ({
+  value,
+  label,
+}))

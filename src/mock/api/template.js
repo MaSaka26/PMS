@@ -6,6 +6,7 @@ import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
 import { canManageTemplates, isManager, canManageAccount } from '@/utils/permissions'
 import { syncProjectStatus } from '@/domain/project-status.js'
+import { logEvent } from '@/domain/task-rules.js'
 import { PROJECT_STATUS } from '@/constants/status'
 import { nowISO, todayLocal } from '@/utils/date'
 import { uid } from '@/utils/id'
@@ -91,19 +92,6 @@ const validateTemplate = (body, excludeId) => {
   }
 
   return ''
-}
-
-const logCreatedEvent = (task, by) => {
-  if (!Array.isArray(task.events)) task.events = []
-  task.events.push({
-    id: uid('ev'),
-    taskId: task.id,
-    projectId: task.projectId,
-    type: 'created',
-    by,
-    at: nowISO(),
-    to: task.status
-  })
 }
 
 // ——— 列表 ———
@@ -275,7 +263,7 @@ Mock.mock(/\/api\/templates\/[\w-]+\/apply$/, 'post', (options) => {
       extra: {},
       events: []
     }
-    logCreatedEvent(task, createdBy)
+    logEvent(task, { type: 'created', by: createdBy, to: task.status })
     db.tasks.push(task)
   }
 

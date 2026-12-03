@@ -5,7 +5,7 @@
 <script setup>
 import { computed } from 'vue'
 import { WarningFilled } from '@element-plus/icons-vue'
-import { TASK_STATUS_LABEL } from '@/constants/status'
+import { TASK_STATUS_LABEL, TASK_STATUS_OPTIONS } from '@/constants/status'
 import DueBadge from '@/components/DueBadge.vue'
 import { getDueLevel } from '@/utils/due'
 
@@ -26,14 +26,6 @@ const emit = defineEmits([
     'update:onlyOverdue',
     'open-task'
 ])
-
-const statusOptions = [
-    { value: 'todo', label: '待办' },
-    { value: 'doing', label: '进行中' },
-    { value: 'done', label: '待验收' },
-    { value: 'accepted', label: '已验收' },
-    { value: 'canceled', label: '已取消' }
-]
 
 const statusValue = computed({
     get: () => props.status,
@@ -78,7 +70,7 @@ const filteredTasks = computed(() => {
         <div class="task-toolbar">
             <el-select v-model="statusValue" size="small" style="width: 140px">
                 <el-option label="全部状态" value="all" />
-                <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
+                <el-option v-for="s in TASK_STATUS_OPTIONS" :key="s.value" :label="s.label" :value="s.value" />
             </el-select>
             <el-select v-model="assigneeValue" size="small" style="width: 160px">
                 <el-option label="全部负责人" value="all" />

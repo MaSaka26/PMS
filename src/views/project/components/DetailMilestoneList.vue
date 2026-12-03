@@ -5,7 +5,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { Flag } from '@element-plus/icons-vue'
-import { TASK_STATUS_LABEL } from '@/constants/status'
+import { TASK_STATUS_LABEL, TASK_STATUS_OPTIONS } from '@/constants/status'
 import DueBadge from '@/components/DueBadge.vue'
 import { deriveMilestoneStatus, milestoneDelayDetails } from '@/domain/milestone'
 
@@ -19,13 +19,6 @@ const emit = defineEmits(['open-board'])
 
 const statusFilter = ref('all')
 const onlyOverdue = ref(false)
-const statusOptions = [
-  { value: 'todo', label: '待办' },
-  { value: 'doing', label: '进行中' },
-  { value: 'done', label: '待验收' },
-  { value: 'accepted', label: '已验收' },
-  { value: 'canceled', label: '已取消' }
-]
 
 const rows = computed(() => props.milestones.map((m) => {
   const children = props.tasks.filter((t) => t.milestoneId === m.id && !t.deletedAt)
@@ -53,7 +46,7 @@ const statusText = (s) => TASK_STATUS_LABEL[s] || s
     <div class="task-toolbar">
       <el-select v-model="statusFilter" size="small" style="width: 140px">
         <el-option label="全部状态" value="all" />
-        <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
+        <el-option v-for="s in TASK_STATUS_OPTIONS" :key="s.value" :label="s.label" :value="s.value" />
       </el-select>
       <el-checkbox v-model="onlyOverdue" size="small">仅看逾期</el-checkbox>
       <span class="toolbar-count">共 {{ filteredRows.length }} 条</span>
