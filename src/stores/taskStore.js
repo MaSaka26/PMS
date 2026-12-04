@@ -43,8 +43,8 @@ export const useTaskStore = defineStore('task', () => {
     /**
      * 侧栏「我的任务」徽标数量。
      *
-     * 口径：只数 taskMap 中 assignee 等于当前用户、未取消（status !== 'canceled'）且未软删除的任务，
-     * 并跳过归档项目的任务；判定复用 utils/my-tasks.js 的 tasksAssignedToMe，与「我的任务」页面保持一致。
+     * 口径：只数 taskMap 中 assignee 等于当前用户、未取消、未软删除且未验收的任务，
+     * 并跳过归档项目的任务；判定复用 utils/my-tasks.js 的 tasksAssignedToMe 默认口径。
      * 来源：taskMap + userStore.userInfo + projectStore.archivedIds，任一变化都会重算。
      */
     const myPendingCount = computed(() => {

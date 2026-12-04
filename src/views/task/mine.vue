@@ -1,6 +1,6 @@
 /**
  * src/views/task/mine.vue
- * 我的任务：只看指派给我（assignee = 当前用户）的任务，按截止日期升序；侧栏徽标同口径。
+ * 我的任务：默认只看指派给我且未完成的任务，按截止日期升序；已验收可通过状态筛选查看。
  */
 <script setup>
 import { computed, onMounted, ref } from 'vue'
@@ -27,7 +27,7 @@ const drawerVisible = ref(false)
 const drawerTaskId = ref('')
 const keyword = ref('')
 const priorityFilter = ref('all')
-const statusFilter = ref('all')
+const statusFilter = ref('open')
 
 const me = computed(() => userStore.userInfo || {})
 
@@ -50,12 +50,18 @@ const allTasks = computed(() => {
     return out
 })
 
-// 唯一口径：指派给我、未完成取消的任务（侧栏徽标用的是同一个函数）
-const myTasks = computed(() => tasksAssignedToMe(allTasks.value, me.value))
+// 页面保留已验收数据供状态筛选查看；默认展示由下面的 statusFilter = 'open' 控制
+const myTasks = computed(() =>
+    tasksAssignedToMe(allTasks.value, me.value, { includeAccepted: true })
+)
 
 const filteredTasks = computed(() => myTasks.value.filter((t) => {
     if (priorityFilter.value !== 'all' && t.priority !== priorityFilter.value) return false
-    if (statusFilter.value !== 'all' && t.status !== statusFilter.value) return false
+    if (statusFilter.value === 'open') {
+        if (t.status === 'accepted') return false
+    } else if (statusFilter.value !== 'all' && t.status !== statusFilter.value) {
+        return false
+    }
     if (keyword.value.trim()) {
         const kw = keyword.value.trim().toLowerCase()
         if (!String(t.title || '').toLowerCase().includes(kw)) return false
@@ -110,7 +116,7 @@ onMounted(async () => {
         <header class="page-head">
             <div class="head-main">
                 <h2>我的任务</h2>
-                <p class="head-sub">只看指派给我的任务，按截止日期升序，越急越靠上。</p>
+                <p class="head-sub">默认只看未完成任务，已验收可在状态筛选里查看；按截止日期升序，越急越靠上。</p>
             </div>
             <div class="head-user">
                 <span class="avatar">{{ (me.name || '?').trim().charAt(0) }}</span>
@@ -130,6 +136,7 @@ onMounted(async () => {
                 <el-option v-for="p in PRIORITY_ORDER" :key="p" :label="p" :value="p" />
             </el-select>
             <el-select v-model="statusFilter" size="small" style="width: 130px">
+                <el-option label="未完成" value="open" />
                 <el-option label="全部状态" value="all" />
                 <el-option label="待办" value="todo" />
                 <el-option label="进行中" value="doing" />

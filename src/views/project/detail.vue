@@ -1,6 +1,6 @@
 /**
  * src/views/project/detail.vue
- * 项目详情总控：概览/任务/里程碑/成员四个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
+ * 项目详情总控：任务/里程碑/成员三个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
  */
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
@@ -44,7 +44,7 @@ const projectId = computed(() => String(route.params.id || ''))
 const project = ref(null)
 const loading = ref(true)
 const forbidden = ref(false)
-const tab = ref('overview')
+const tab = ref('tasks')
 
 // 任务
 const tasks = computed(() => taskStore.taskMap?.[projectId.value] || [])
@@ -85,22 +85,8 @@ const priorityClass = computed(() => {
 })
 const statusText = computed(() => PROJECT_STATUS_LABEL[project.value?.status] || project.value?.status || '')
 
-// ——— 指标 ———
+// 里程碑时间线用的“今天”
 const todayStr = todayLocal()
-const stats = computed(() => {
-    const list = tasks.value
-    const byStatus = { todo: 0, doing: 0, done: 0, accepted: 0, canceled: 0 }
-    let blocked = 0
-    let overdue = 0
-    for (const t of list) {
-        if (byStatus[t.status] !== undefined) byStatus[t.status] += 1
-        if (t.blocked && t.status !== 'canceled') blocked += 1
-        if (t.dueDate && t.dueDate < todayStr && !['accepted', 'canceled'].includes(t.status)) overdue += 1
-    }
-    const active = list.length - byStatus.canceled
-    const progress = active > 0 ? Math.round((byStatus.accepted / active) * 100) : 0
-    return { total: list.length, byStatus, blocked, overdue, active, progress, members: memberRows.value.length }
-})
 
 // 成员 + 各自任务数
 const milestones = computed(() => milestoneStore.ofProject(projectId.value))
@@ -271,40 +257,12 @@ const openTask = (row) => {
     drawerVisible.value = true
 }
 
-// 指标卡点击：按卡片语义切 tab 并带上筛选条件
+// 切换项目时清空任务筛选，避免残留上一个项目的条件
 const resetTaskFilters = () => {
     statusFilter.value = 'all'
     assigneeFilter.value = 'all'
     onlyBlocked.value = false
     onlyOverdue.value = false
-}
-
-// 概览里的「任务列表」入口：回到全部任务，不残留上一次的筛选
-const gotoTasks = (status) => {
-    resetTaskFilters()
-    statusFilter.value = status
-    tab.value = 'tasks'
-}
-/**
- * 指标卡点击：成员卡直接切到成员 tab，其余按卡片携带的筛选语义切到任务 tab。
- *
- * @param {object} [payload] 指标卡携带的条件（tab / status / assignee / onlyBlocked / onlyOverdue）。
- */
-const selectStat = (payload = {}) => {
-    if (payload.tab === 'members') {
-        tab.value = 'members'
-        return
-    }
-    statusFilter.value = payload.status || 'all'
-    assigneeFilter.value = payload.assignee || 'all'
-    onlyBlocked.value = !!payload.onlyBlocked
-    onlyOverdue.value = !!payload.onlyOverdue
-    tab.value = 'tasks'
-}
-
-// 切回概览时重置任务筛选，避免下次进任务 tab 还残留上次的条件
-const switchTab = (name) => {
-    if (name === 'overview') resetTaskFilters()
 }
 
 // 地址栏里的 :id 变了要重新拉数据。
@@ -313,7 +271,7 @@ const switchTab = (name) => {
 // 组件是全新挂载的所以没问题；直接手改地址栏或从历史/收藏跳转就会残留上一个项目的
 // 标题和成员数，只有任务数因为 taskStore 里没有这个 key 而变成 0。
 watch(projectId, () => {
-    tab.value = 'overview'
+    tab.value = 'tasks'
     resetTaskFilters()
     drawerVisible.value = false
     reloadAll()
@@ -402,17 +360,9 @@ const reopenHandler = async () => {
                 </div>
 
                 <!-- 标签页 -->
-                <el-tabs v-model="tab" class="detail-tabs" @tab-change="switchTab">
-                    <!-- 概览 -->
-                    <el-tab-pane label="概览" name="overview">
-                        <div class="overview-inline">
-                            <p>共 {{ stats.total }} 个任务 · 已完成 {{ stats.byStatus.accepted }} · 进行中 {{ stats.byStatus.doing }} · 逾期 {{ stats.overdue }} · 完成率 {{ stats.progress }}%</p>
-                            <el-button type="primary" link @click="gotoTasks('all')">查看全部任务 →</el-button>
-                        </div>
-                    </el-tab-pane>
-
+                <el-tabs v-model="tab" class="detail-tabs">
                     <!-- 任务 -->
-                    <el-tab-pane :label="`任务 (${stats.total})`" name="tasks">
+                    <el-tab-pane :label="`任务 (${tasks.length})`" name="tasks">
                         <DetailTaskTable v-model:status="statusFilter" v-model:assignee="assigneeFilter"
                             v-model:only-blocked="onlyBlocked" v-model:only-overdue="onlyOverdue" :tasks="tasks"
                             :members="memberRows" :member-name="memberName" @open-task="openTask" />
@@ -494,15 +444,6 @@ const reopenHandler = async () => {
         background: #f3f4f6;
         border-radius: 4px;
     }
-}
-
-.overview-inline {
-    padding: 4px 2px;
-    font-size: 13px;
-    line-height: 1.8;
-    color: #4b5563;
-
-    p { margin: 0 0 6px; }
 }
 
 // 标签页
