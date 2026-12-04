@@ -56,13 +56,22 @@ const isMatched = (m) => (statusFilter.value === 'all' || m.status === statusFil
   && (!keyword.value.trim() || (m.title + ' ' + (m.desc || '')).toLowerCase().includes(keyword.value.toLowerCase()))
 const matchedCount = computed(() => lanes.value.filter(isMatched).length)
 
+/**
+ * 在 YYYY-MM-DD 日期上加若干天，返回同样格式的日期字符串。
+ *
+ * @param {string} dateStr 起始日期。
+ * @param {number} days 天数，可为负数。
+ * @returns {string} 计算后的日期。
+ */
 const dateAdd = (dateStr, days) => {
   const d = new Date(dateStr + 'T00:00:00')
   d.setDate(d.getDate() + days)
   const pad = (n) => String(n).padStart(2, '0')
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
 }
+// 计算两个 YYYY-MM-DD 相差的天数（按本地零点解析，避免时区误差）
 const diffDate = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000)
+// 计划结束日 = 开始日 + 工期 - 1（工期至少按 1 天算）
 const planEnd = (m) => dateAdd(m.startDate || m.dueDate, Math.max(1, Number(m.duration) || 1) - 1)
 
 const today = computed(() => todayLocal())
@@ -91,7 +100,16 @@ const timeline = computed(() => {
   return { days, start, todayIndex: days.findIndex((x) => x.isToday) }
 })
 
+// 日期对应时间轴上的列下标；不在轴范围内返回 -1
 const dayIndex = (date) => date ? timeline.value.days.findIndex((d) => d.date === date) : -1
+/**
+ * 计算里程碑色块在时间轴上的位置与宽度。
+ *
+ * 色块按计划工期铺开；实际结束日晚于计划时向右延伸到实际日期；日期不在轴内则整块隐藏。
+ *
+ * @param {object} m 里程碑对象。
+ * @returns {object} 可直接绑定到 style 的左偏移、宽度与状态色。
+ */
 const barStyle = (m) => {
   const from = dayIndex(m.startDate || m.dueDate)
   if (from < 0) return { display: 'none' }
@@ -105,6 +123,7 @@ const barStyle = (m) => {
     background: STATUS_COLOR[m.status] || STATUS_COLOR.todo
   }
 }
+// 承诺截止竖线的水平位置（落在当天格子的中线上）；不在轴内则移出可视区
 const deadlineLeft = (m) => {
   const i = dayIndex(m.commitment?.dueDate || m.dueDate)
   return i < 0 ? '-9999px' : ((i + 0.5) * COL_W) + 'px'
@@ -113,6 +132,7 @@ const taskCount = (m) => (taskStore.taskMap?.[m.projectId] || []).filter((t) => 
 const doneCount = (m) => (taskStore.taskMap?.[m.projectId] || []).filter((t) => t.milestoneId === m.id && !t.deletedAt && t.status === 'accepted').length
 const projectName = (id) => projectStore.getById(id)?.title || id
 const ownerName = (id) => memberStore.memberName(id)
+// 判断里程碑是否逾期：已取消不算；已验收只比「实际结束」与承诺截止，未结束则与今天比较
 const isOverdue = (m) => {
   if (!m || m.status === 'canceled') return false
   const committed = m.commitment?.dueDate || m.dueDate
@@ -135,26 +155,44 @@ const draggingChildren = computed(() => {
     .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
 })
 
+/**
+ * 打开里程碑详情抽屉，并拉取该里程碑的完整详情。
+ *
+ * @param {object} m 里程碑对象（来自时间轴行）。
+ * @sideEffect 调 milestoneStore.openDetail，改写选中项与抽屉可见状态。
+ */
 const openDetail = async (m) => {
   selected.value = m
   childrenVisible.value = true
   await milestoneStore.openDetail(m.id)
 }
+// 关闭抽屉并跳到任务看板定位该子任务
 const locateTask = (t) => {
   childrenVisible.value = false
   router.push({ path: '/task/board', query: { projectId: t.projectId, taskId: t.id } })
 }
+// 关闭抽屉并清空选中项
 const closeDetail = () => { childrenVisible.value = false; selected.value = null }
 
+// 打开新建弹窗；未选项目时先提示
 const openCreate = () => {
   if (!projectId.value) { ElMessage.warning('请先选择项目'); return }
   editingMilestone.value = null
   formVisible.value = true
 }
+// 打开编辑弹窗，把当前里程碑作为编辑对象
 const openEdit = (m) => {
   editingMilestone.value = m
   formVisible.value = true
 }
+/**
+ * 提交里程碑表单：有 editingMilestone 走编辑，否则创建并挂到当前项目。
+ *
+ * 若编辑的正是抽屉里查看的里程碑，提交后同步刷新抽屉内容。
+ *
+ * @param {object} form 弹窗校验后的里程碑表单数据。
+ * @sideEffect 调里程碑 store 的增 / 改接口、提示结果并关闭弹窗。
+ */
 const submitMilestone = async (form) => {
   if (editingMilestone.value) {
     await milestoneStore.editMilestone(editingMilestone.value.id, form)
@@ -170,6 +208,12 @@ const submitMilestone = async (form) => {
   }
   editingMilestone.value = null
 }
+/**
+ * 删除里程碑：子任务保留，只解除与里程碑的关联。
+ *
+ * @param {object} m 要删除的里程碑。
+ * @sideEffect 弹确认框、调 milestoneStore.removeMilestone；删的是当前抽屉对象时一并关闭抽屉。
+ */
 const removeMilestone = async (m) => {
   try {
     await ElMessageBox.confirm('确定删除「' + m.title + '」吗？子任务会保留，仅解除关联。', '删除里程碑', { type: 'warning' })
@@ -186,6 +230,11 @@ const ensureProject = () => {
   if (!projects.value.length) return
   if (!projects.value.some((p) => p.id === projectId.value)) projectId.value = projects.value[0].id
 }
+/**
+ * 按路由 query 的 projectId 锁定项目；query 缺失或指向不存在的项目时交给 ensureProject 兜底。
+ *
+ * @sideEffect 改写 projectId。
+ */
 const applyRouteProject = () => {
   const fromQuery = String(route.query.projectId || '')
   if (fromQuery && projects.value.some((p) => p.id === fromQuery)) projectId.value = fromQuery
@@ -202,6 +251,7 @@ watch(projectId, (id) => {
   router.replace({ query: { ...route.query, projectId: id } })
 })
 
+// 首次进入：并行加载用户 / 成员 / 项目 / 任务 / 里程碑，最后保证有选中的项目
 onMounted(async () => {
   loading.value = true
   await Promise.all([

@@ -64,12 +64,15 @@ const priorityClass = computed(() => {
 const hasAssignee = computed(() => !!props.task.assignee)
 const isCanceled = computed(() => props.task.status === 'canceled')
 
-// 主操作：推进状态
-// todo:     空 assignee → [认领]（Pull 制）
-// doing:    项目成员 → [提交验收]
-// done:     仅 PM/admin → [验收通过] [驳回]
-// accepted: 仅 PM/admin → [重开]
-// canceled: 仅 PM/admin → [恢复]
+/**
+ * 按状态与当前用户权限算出卡片的主操作按钮（认领 / 指派 / 提交验收 / 验收 / 驳回 / 重开 / 恢复）。
+ *
+ * todo:     空 assignee → [认领]（Pull 制）
+ * doing:    项目成员 → [提交验收]
+ * done:     仅 PM/admin → [验收通过] [驳回]
+ * accepted: 仅 PM/admin → [重开]
+ * canceled: 仅 PM/admin → [恢复]
+ */
 const statusActions = computed(() => {
     const s = props.task.status
     const actions = []
@@ -98,8 +101,11 @@ const statusActions = computed(() => {
     return actions
 })
 
-// 辅助操作：阻塞标记 / 取消
-// 阻塞只作用于执行阶段（待办 / 进行中）；待验收发现问题请走驳回
+/**
+ * 辅助操作按钮：阻塞标记与取消任务，都不会推进状态。
+ *
+ * 阻塞只作用于执行阶段（待办 / 进行中）；待验收发现问题请走驳回。
+ */
 const flagActions = computed(() => {
     const s = props.task.status
     if (!['todo', 'doing'].includes(s)) return []
@@ -129,7 +135,14 @@ const flagActions = computed(() => {
     return actions
 })
 
-// 事件名与 key 一一对应，父组件直接按 key 分发
+/**
+ * 把按钮配置里的 key 当成事件名抛给父组件。
+ *
+ * 事件名与 key 一一对应，父组件直接按 key 分发。
+ *
+ * @param {object} action 按钮配置，取自 statusActions / flagActions。
+ * @sideEffect 向父组件 emit 对应动作事件，并回传当前任务。
+ */
 const onAction = (action) => emit(action.key, props.task)
 const onOpen = () => emit('open', props.task)
 </script>

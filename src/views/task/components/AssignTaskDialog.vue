@@ -29,6 +29,13 @@ watch(
     }
 )
 
+/**
+ * 校验已选成员后把指派结果抛给父组件。
+ *
+ * 这里不关弹窗——父组件确认接口成功后再关闭，避免失败时状态对不上。
+ *
+ * @sideEffect 未选人时弹 warning；否则 emit('confirm', 成员 id)。
+ */
 const handleConfirm = () => {
     if (!selected.value) {
         ElMessage.warning('请选择要指派的成员')
@@ -38,6 +45,7 @@ const handleConfirm = () => {
     emit('confirm', selected.value)
 }
 
+/** 关闭弹窗，不做指派。 */
 const close = () => {
     visible.value = false
 }

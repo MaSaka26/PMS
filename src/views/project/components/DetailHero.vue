@@ -28,6 +28,7 @@ const STATUS_THEMES = {
     archived: { color: '#94a3b8', soft: 'rgba(148, 163, 184, 0.16)' }
 }
 
+/** 状态徽标配色：已归档统一走 archived 主题，未知状态回退到 draft。 */
 const statusTheme = computed(
     () => STATUS_THEMES[props.isArchived ? 'archived' : props.project?.status] || STATUS_THEMES.draft
 )

@@ -27,6 +27,11 @@ const templates = computed(() => {
     return templateStore.templateList.filter((t) => !kw || t.name.includes(kw))
 })
 
+/**
+ * 拉取模板列表（强制刷新，跳过 store 缓存）。
+ *
+ * @sideEffect 调 templateStore.initTemplates、改写 loading，失败时弹提示。
+ */
 const load = async () => {
     loading.value = true
     try {
@@ -42,24 +47,38 @@ const load = async () => {
 const formVisible = ref(false)
 const editingTemplate = ref(null)
 
+/**
+ * 校验当前用户是否有模板维护权限（管理员 / 项目经理）。
+ *
+ * @returns {boolean} 有权限返回 true。
+ * @sideEffect 无权限时弹警告提示。
+ */
 const ensureManage = () => {
     if (canManage.value) return true
     ElMessage.warning('只有管理员或项目经理可以维护模板')
     return false
 }
 
+// 打开新增弹窗；editingTemplate 置空表示新增
 const openCreate = () => {
     if (!ensureManage()) return
     editingTemplate.value = null
     formVisible.value = true
 }
 
+// 打开编辑弹窗，传入要修改的模板
 const openEdit = (template) => {
     if (!ensureManage()) return
     editingTemplate.value = template
     formVisible.value = true
 }
 
+/**
+ * 提交模板表单：有 editingTemplate 走更新，否则创建新模板。
+ *
+ * @param {object} payload 弹窗校验后的模板数据（含任务清单与相对日期）。
+ * @sideEffect 调 templateStore 的增改接口、提示结果并关闭弹窗。
+ */
 const submitTemplate = async (payload) => {
     try {
         if (editingTemplate.value) {
@@ -80,6 +99,14 @@ const submitTemplate = async (payload) => {
 const applyVisible = ref(false)
 const applyTarget = ref(null)
 
+/**
+ * 打开「使用模板」弹窗。
+ *
+ * 需要模板维护权限（管理员 / 项目经理）且模板处于启用状态，任一不满足只提示、不打开弹窗。
+ *
+ * @param {object} template 要套用的模板。
+ * @sideEffect 记录目标模板并打开弹窗，或弹警告提示。
+ */
 const openApply = (template) => {
     if (!canManage.value) {
         ElMessage.warning('只有管理员或项目经理可以使用模板创建项目')
@@ -93,6 +120,12 @@ const openApply = (template) => {
     applyVisible.value = true
 }
 
+/**
+ * 用模板创建项目，成功后直接进入新项目详情。
+ *
+ * @param {object} payload 套用表单数据（项目名称、负责人、开始日等）。
+ * @sideEffect 调 templateStore.applyTemplate、提示结果并跳转详情页。
+ */
 const submitApply = async (payload) => {
     if (!applyTarget.value) return
     try {
@@ -107,6 +140,13 @@ const submitApply = async (payload) => {
 }
 
 // ——— 启停 / 删除 ———
+/**
+ * 启用 / 停用模板；停用后不能再用来创建项目。
+ *
+ * @param {object} template 目标模板。
+ * @param {boolean} enabled 目标状态（由开关切换给出）。
+ * @sideEffect 调 templateStore.toggleTemplate、提示结果。
+ */
 const toggleTemplate = async (template, enabled) => {
     if (!ensureManage()) return
     try {
@@ -117,6 +157,12 @@ const toggleTemplate = async (template, enabled) => {
     }
 }
 
+/**
+ * 删除模板：只删模板本身，已经用它创建的项目与任务不受影响。
+ *
+ * @param {object} template 要删除的模板。
+ * @sideEffect 弹确认框、调 templateStore.removeTemplate、提示结果。
+ */
 const removeTemplate = async (template) => {
     if (!ensureManage()) return
     try {
@@ -136,6 +182,7 @@ const removeTemplate = async (template) => {
     }
 }
 
+// 首次进入：先恢复登录用户（决定是否可维护），再加载模板列表
 onMounted(async () => {
     await userStore.restoreUserInfo()
     load()

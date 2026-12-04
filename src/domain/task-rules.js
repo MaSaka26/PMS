@@ -9,10 +9,25 @@ import { domainServices } from './services.js'
 
 // ——— 日期规则 ———
 // 日期区间校验：截止日期不能早于创建时间
+/**
+ * 校验截止日期不早于创建时间。
+ *
+ * @param {string} createdAt 创建时间（YYYY-MM-DD）。
+ * @param {string} dueDate 截止日期（YYYY-MM-DD）。
+ * @returns {string} 通过返回空字符串，否则返回可直接展示的错误文案（可原样交给 fail）。
+ */
 export const validateDateRange = (createdAt, dueDate) =>
     createdAt && dueDate && dueDate < createdAt ? '截止日期不能早于创建时间' : ''
 
 // 计划日期校验：计划开始 ≤ 截止，且必须落在项目周期内
+/**
+ * 校验计划开始与截止：两者先后有序，且不越出项目周期。
+ *
+ * @param {object} project 所属项目，用 startDate / endDate 作为边界。
+ * @param {string} plannedStart 计划开始日期。
+ * @param {string} dueDate 截止日期。
+ * @returns {string} 通过返回空字符串，否则返回第一条不满足规则的提示文案。
+ */
 export const validatePlanDates = (project, plannedStart, dueDate) => {
     if (plannedStart && dueDate && dueDate < plannedStart) {
         return '截止日期不能早于计划开始日期'
@@ -30,10 +45,26 @@ export const validatePlanDates = (project, plannedStart, dueDate) => {
 // 前置任务进入"待验收 / 已验收"即视为交付完成，后继任务可以开始
 const DEP_SATISFIED = new Set(['done', 'accepted'])
 
+/**
+ * 取某项目下未删除的任务。
+ *
+ * @param {string} projectId 项目 id。
+ * @param {Array<object>} [tasks] 任务快照；不传则读注入的存储。
+ * @returns {Array<object>} 该项目下的任务数组。
+ */
 const projectTasksOf = (projectId, tasks) =>
     (tasks || domainServices().db.tasks).filter((t) => t.projectId === projectId && !t.deletedAt)
 
 // 依赖校验：同项目、非自身、无环。tasks 可注入；不传则用已注入的存储
+/**
+ * 校验前置任务依赖：必须是同项目、未删除、非自身，且不能成环。
+ *
+ * @param {string} taskId 当前任务 id；新建时传刚生成的 id，用于判「依赖自己」与成环。
+ * @param {string} projectId 所属项目 id，前置任务必须落在同一项目内。
+ * @param {Array<string>} deps 前置任务 id 列表。
+ * @param {Array<object>} [tasks] 用于校验的任务快照；不传则读注入的存储（便于脱离浏览器单测）。
+ * @returns {string} 通过返回空字符串，否则返回错误文案。
+ */
 export const validateDependencies = (taskId, projectId, deps, tasks) => {
     if (!Array.isArray(deps)) return '前置任务格式不正确'
     const ids = [...new Set(deps.filter(Boolean))]
@@ -59,6 +90,15 @@ export const validateDependencies = (taskId, projectId, deps, tasks) => {
 }
 
 // 尚未完成的前置任务列表。tasks 可注入
+/**
+ * 找出尚未完成的前置任务。
+ *
+ * 前置任务进入「待验收 done / 已验收 accepted」即视为交付完成。
+ *
+ * @param {object} task 任务，读取其 dependsOn。
+ * @param {Array<object>} [tasks] 任务快照；不传则读注入的存储。
+ * @returns {Array<object>} 未达标的前置任务对象数组（找不到的 id 会被忽略）。
+ */
 export const pendingDepsOf = (task, tasks) =>
     (task.dependsOn || [])
         .map((id) => (tasks || domainServices().db.tasks).find((t) => t.id === id))
@@ -66,6 +106,23 @@ export const pendingDepsOf = (task, tasks) =>
 
 // ——— 事件日志：全系统唯一写入口 ———
 // 任何 handler 都不允许直接 task.events.push，必须走这里，避免漏记
+/**
+ * 追加一条任务事件——全系统唯一的事件写入口。
+ *
+ * 所有 handler 都必须走这里，不允许直接 task.events.push，否则会漏掉操作人与时间。
+ *
+ * @param {object} task 目标任务，事件会 push 进 task.events。
+ * @param {object} payload 事件内容。
+ * @param {string} payload.type 事件类型，如 claim / update / review。
+ * @param {string} [payload.by] 操作人 id；显式传入时不再读当前用户，供纯逻辑（如套模板生成任务）直接调用。
+ * @param {string} [payload.reason] 原因，取消 / 驳回 / 重开等操作用它留痕。
+ * @param {string} [payload.from] 变更前状态。
+ * @param {string} [payload.to] 变更后状态。
+ * @param {Array<object>} [payload.changes] 字段变更明细，通常来自 diffChanges。
+ * @param {string} [payload.batchId] 批次号，用于把同一次批量变更归组。
+ * @returns {object} 写入的事件对象（含 id 与 at）。
+ * @sideEffect 修改 task.events；未传 by 时读取注入的当前用户。
+ */
 export const logEvent = (task, { type, by, reason, from, to, changes, batchId }) => {
     // 显式给了 by 就不必依赖注入的当前用户：让纯逻辑（如套模板生成任务）也能直接调用
     const user = by ? null : domainServices().getCurrentUser()
@@ -89,6 +146,12 @@ export const logEvent = (task, { type, by, reason, from, to, changes, batchId })
 }
 
 // 列表接口不返回 events，减小 payload；详情接口才给全量
+/**
+ * 去掉 events 字段，供列表接口减小 payload。
+ *
+ * @param {object} task 任务对象。
+ * @returns {object} 不含 events 的新对象（原任务不被修改）。
+ */
 export const stripEvents = (task) => {
     const { events, ...rest } = task
     return rest
@@ -113,6 +176,16 @@ const ALLOWED_TRANSITIONS = {
 
 export const REVIEW_TRANSITIONS = new Set(['done->accepted', 'done->doing', 'accepted->doing'])
 
+/**
+ * 校验状态流转是否在允许的状态机内。
+ *
+ * 合法路径见 ALLOWED_TRANSITIONS：todo→doing/canceled、doing→done/canceled、
+ * done→doing/accepted/canceled、accepted→doing、canceled→todo。
+ *
+ * @param {string} from 当前状态。
+ * @param {string} to 目标状态。
+ * @returns {{ok: boolean, msg?: string}} 允许时只有 ok；不允许时带可直接展示的中文提示。
+ */
 export const validateTransition = (from, to) => {
     const allowed = ALLOWED_TRANSITIONS[from] || []
     if (!allowed.includes(to)) {
@@ -123,6 +196,14 @@ export const validateTransition = (from, to) => {
 
 // ——— 权限与项目守卫 ———
 // 项目是否已归档 —— 归档后所有写操作都应被拒绝
+/**
+ * 项目写操作守卫：项目不存在或已归档时返回统一错误包。
+ *
+ * 归档项目对所有写操作只读，调用方拿到非 null 直接 return 即可。
+ *
+ * @param {object} project 目标项目；不存在时传 undefined。
+ * @returns {object|null} 拦截时返回 fail 响应包，放行返回 null。
+ */
 export const guardProject = (project) => {
     if (!project) return fail(404, '项目不存在')
     if (project.status === 'archived') return fail(403, '项目已归档，仅可查看')
@@ -140,6 +221,16 @@ const FIELD_LABEL = {
     plannedStart: '计划开始'
 }
 
+/**
+ * 对比旧任务与提交体，产出用于留痕的字段变更明细。
+ *
+ * 只跟踪固定字段（标题 / 优先级 / 负责人 / 截止 / 创建时间 / 计划开始）；
+ * 描述与扩展信息的差异只记一条 textOnly，不存具体值，避免事件日志膨胀。
+ *
+ * @param {object} oldTask 修改前的任务。
+ * @param {object} body 提交的变更体，未出现的字段视为不修改。
+ * @returns {Array<{field: string, label: string, from?: any, to?: any}>} 变更列表，无变化返回空数组。
+ */
 export const diffChanges = (oldTask, body) => {
     const changes = []
     for (const field of TRACKED_FIELDS) {

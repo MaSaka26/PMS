@@ -7,10 +7,25 @@
 
 let current = null
 
+/**
+ * 注入 domain 层依赖的存储服务（db / getCurrentUser / save）。
+ *
+ * 由 mock 数据层在加载时调用；与已有注入项浅合并，允许只覆盖部分能力
+ * （例如单测里只注入 db 与 getCurrentUser）。
+ *
+ * @param {object} services 要注入的服务集合，与现有注入项合并。
+ * @sideEffect 覆盖模块级 current，影响此后所有 domain 调用的数据来源。
+ */
 export function configureDomain(services) {
     current = { ...(current || {}), ...services }
 }
 
+/**
+ * 取出已注入的 domain 服务。
+ *
+ * @returns {object} 注入的服务集合（db / getCurrentUser / save 等）。
+ * @throws {Error} 尚未注入时抛错——提前失败比后面读 undefined 更好定位。
+ */
 export function domainServices() {
     if (!current) throw new Error('[domain] 未注入存储服务：请先加载 mock 数据层')
     return current

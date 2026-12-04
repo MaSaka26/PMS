@@ -31,6 +31,11 @@ const dialogTitle = computed(() => {
 const fieldStore = useFieldStore()
 const formRef = ref(null)
 
+/**
+ * 生成新增模板时的表单初始值：默认启用、无任务清单。
+ *
+ * @returns {object} 一份全新的表单对象。
+ */
 const emptyForm = () => ({
     name: '',
     projectType: '',
@@ -42,6 +47,14 @@ const emptyForm = () => ({
 })
 const form = ref(emptyForm())
 
+/**
+ * 把模板对象回填到表单；传 null 表示新增。
+ *
+ * 从项目「另存为模板」进来的草稿没有 id，也走同一套回填逻辑；
+ * 任务数组逐条重建，避免直接改到原模板对象。
+ *
+ * @param {object|null} template 要编辑的模板。
+ */
 const fillForm = (template) => {
     if (!template) {
         form.value = emptyForm()
@@ -80,10 +93,19 @@ const rules = {
     name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }]
 }
 
+/** 关闭弹窗，不做提交。 */
 const handleCancel = () => {
     visible.value = false
 }
 
+/**
+ * 校验表单并提交模板。
+ *
+ * 除必填项外还要求：至少一个任务、每个任务标题不能为空。
+ * 提交前统一 trim；工期不足 1 天按 1 天兜底，开始偏移转成数字。
+ *
+ * @sideEffect 任务清单非法时弹 warning；通过后 emit('submit', payload)。
+ */
 const handleConfirm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return

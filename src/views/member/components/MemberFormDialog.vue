@@ -33,6 +33,11 @@ const visible = computed({
 const isEdit = computed(() => !!props.member)
 const dialogTitle = computed(() => (isEdit.value ? '编辑成员' : '新增成员'))
 
+/**
+ * 生成新增成员时的表单初始值：默认普通成员、不开通登录账号。
+ *
+ * @returns {object} 一份全新的表单对象。
+ */
 const emptyForm = () => ({
     name: '',
     role: ROLE.MEMBER,
@@ -50,12 +55,27 @@ const accountActive = computed(
     () => props.canManageAccount && (form.value.enableAccount || hasAccount.value)
 )
 
+/**
+ * 校验登录用户名：只有账号处于开通 / 已有账号状态时才必填。
+ *
+ * @param {*} value 输入的用户名。
+ * @param {Function} callback Element Plus 校验回调。
+ */
 const validateUsername = (rule, value, callback) => {
     if (!accountActive.value) return callback()
     if (!String(value || '').trim()) return callback(new Error('请输入登录用户名'))
     callback()
 }
 
+/**
+ * 校验密码：仅在有账号时才校验。
+ *
+ * 已有账号时留空表示不修改，填了就要求至少 4 位；
+ * 新开通账号必须填初始密码，且至少 4 位。
+ *
+ * @param {*} value 输入的密码。
+ * @param {Function} callback Element Plus 校验回调。
+ */
 const validatePassword = (rule, value, callback) => {
     if (!accountActive.value) return callback()
     const password = String(value || '')
@@ -104,6 +124,14 @@ watch(
     }
 )
 
+/**
+ * 校验表单并提交成员数据。
+ *
+ * 只有账号处于开通 / 已有账号状态时才带上用户名；
+ * 密码留空则不放进 payload（表示不修改）。
+ *
+ * @sideEffect 校验失败直接返回；通过后 emit('submit', payload)。
+ */
 const handleConfirm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return

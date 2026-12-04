@@ -71,6 +71,14 @@ const onlyBlocked = ref(false)
 const taskKeyword = ref('')
 const assigneeFilter = ref('all')
 
+/**
+ * 顶部筛选的单条判定：标题关键字 + 负责人。
+ *
+ * 「仅看阻塞」由 grouped 在外层统一处理，不在这里判断。
+ *
+ * @param {object} task 任务对象。
+ * @returns {boolean} 命中当前筛选返回 true。
+ */
 const matchesFilter = (task) => {
     const kw = taskKeyword.value.trim().toLowerCase()
     if (kw && !(task.title || '').toLowerCase().includes(kw)) return false
@@ -112,6 +120,7 @@ const canceledOpen = ref(false)
 const highlightId = ref('')
 let highlightTimer = null
 
+// 清除卡片高亮与定时器（离开页面时也需要停掉，避免定时器泄漏）
 const clearHighlight = () => {
     if (highlightTimer) {
         clearTimeout(highlightTimer)
@@ -120,6 +129,13 @@ const clearHighlight = () => {
     highlightId.value = ''
 }
 
+/**
+ * 从「我的任务」跳进来时定位任务卡片：先清掉筛选、必要时展开已取消区，
+ * 再滚动到卡片并临时高亮约 2.6 秒。
+ *
+ * @param {string} taskId 要定位的任务 id。
+ * @sideEffect 改写筛选与展开状态、滚动页面、设置定时器自动取消高亮。
+ */
 const locateTask = async (taskId) => {
     if (!taskId) return
     // 筛选可能把目标卡片藏起来，定位前先清掉筛选条件
@@ -143,6 +159,7 @@ onBeforeUnmount(clearHighlight)
 const drawerVisible = ref(false)
 const drawerTaskId = ref('')
 
+// 打开任务详情抽屉
 const openTask = (task) => {
     drawerTaskId.value = task.id
     drawerVisible.value = true
@@ -177,8 +194,17 @@ const {
 
 // 透传给子组件时固定当前项目上下文
 const canEditTaskOf = (task) => canEditTask(userStore.userInfo, currentProject.value, task)
+// 固定当前项目上下文，判断任务能否删除（管理员 / 项目负责人）
 const canDeleteTaskOf = () => canDeleteTask(userStore.userInfo, currentProject.value)
 
+/**
+ * 初始化项目下拉并确定当前项目。
+ *
+ * 优先用路由 query 带进来的 projectId（从项目详情跳转），否则默认选置顶项目，
+ * 再退回项目列表第一个。
+ *
+ * @sideEffect 调 projectStore.initProjects，并改写 currentProjectId。
+ */
 const fetchProjects = async () => {
     // 第一次拉完后，默认选第一个项目
     await projectStore.initProjects()
@@ -199,6 +225,7 @@ const fetchProjects = async () => {
 const dialogVisible = ref(false)
 const editingTask = ref(null)
 
+// 打开新建弹窗；需先选项目，且当前用户是项目成员或管理员
 const openCreate = () => {
     if (!currentProjectId.value) {
         ElMessage.warning('请先选择一个项目')
@@ -212,6 +239,7 @@ const openCreate = () => {
     dialogVisible.value = true
 }
 
+// 打开编辑弹窗；无编辑权限时只提示
 const openEdit = (task) => {
     if (!canEditTask(userStore.userInfo, currentProject.value, task)) {
         ElMessage.warning('没有权限编辑该任务')
@@ -221,6 +249,12 @@ const openEdit = (task) => {
     dialogVisible.value = true
 }
 
+/**
+ * 提交任务表单：有 editingTask 走更新，否则在当前项目下创建任务（记录创建人）。
+ *
+ * @param {object} payload 弹窗校验后的任务表单数据。
+ * @sideEffect 调 taskStore.updateTask / createTask、提示结果、关闭弹窗。
+ */
 const submitForm = async (payload) => {
     try {
         if (editingTask.value) {
@@ -241,6 +275,7 @@ const submitForm = async (payload) => {
     }
 }
 
+// 首次进入：恢复用户后并行加载成员 / 字段 / 项目 / 任务 / 里程碑，最后处理从「我的任务」带进来的定位
 onMounted(async () => {
     loading.value = true
     try {

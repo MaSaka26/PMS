@@ -38,7 +38,7 @@ const initial = (id) => (memberName(id) || '?').trim().charAt(0).toUpperCase()
 
 const statusText = computed(() => TASK_STATUS_LABEL[detail.value?.status] || detail.value?.status || '')
 
-// 依赖任务名与完成情况（依赖详情里只有 id）
+/** 把依赖 id 补成任务名与完成情况（依赖详情里只有 id）。 */
 const depList = computed(() => {
     const d = detail.value
     if (!d?.dependsOn?.length) return []
@@ -55,13 +55,22 @@ const depList = computed(() => {
     })
 })
 
-// 自定义字段：已填写的都展示；停用字段若曾有值也保留展示（标记“已停用”）
+/**
+ * 把自定义字段值转成可展示的文本：空值显示「—」，数组用顿号连接。
+ *
+ * @param {*} value 字段原始值，可能是字符串 / 数字 / 数组 / 空。
+ * @returns {string} 直接渲染的展示文本。
+ */
 const formatExtra = (value) => {
     if (value === undefined || value === null || value === '') return '—'
     if (Array.isArray(value)) return value.length ? value.join('、') : '—'
     return String(value)
 }
 
+/**
+ * 组装要展示的扩展信息行：已填写的字段都展示，
+ * 停用字段若曾有值也保留展示并标记「已停用」。
+ */
 const extraRows = computed(() => {
     const extra = detail.value?.extra || {}
     return fieldStore.fieldList
@@ -86,6 +95,13 @@ const statusTone = computed(() => {
     return map[detail.value?.status] || 'is-todo'
 })
 
+/**
+ * 拉取当前任务详情，并顺带初始化自定义字段配置。
+ *
+ * 打开抽屉或切换到另一条任务时调用；字段初始化失败不影响详情展示。
+ *
+ * @sideEffect 请求任务详情与字段列表，字段失败被静默忽略。
+ */
 const load = async () => {
     if (!props.taskId) return
     loading.value = true

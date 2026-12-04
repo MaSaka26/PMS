@@ -121,6 +121,13 @@ const memberRows = computed(() => {
 })
 
 // ——— 加载 ———
+/**
+ * 拉取项目详情并写入 project。
+ *
+ * 「无权」类错误不弹提示，改为置 forbidden 让页面显示无权限空态；其它错误照常提示。
+ *
+ * @sideEffect 调 getProjectDetail，改写 project / loading / forbidden。
+ */
 const loadProject = async () => {
     loading.value = true
     forbidden.value = false
@@ -138,6 +145,13 @@ const loadProject = async () => {
     }
 }
 
+/**
+ * 并行刷新当前项目的任务与里程碑数据。
+ *
+ * 指标卡、任务表和里程碑 tab 都直接读 store，这里只负责把两份数据拉齐。
+ *
+ * @sideEffect 调 taskStore.refreshProject 与 milestoneStore.refreshProject，失败时弹提示。
+ */
 const loadTasks = async () => {
     try {
         await Promise.all([taskStore.refreshProject(projectId.value), milestoneStore.refreshProject(projectId.value)])
@@ -146,12 +160,14 @@ const loadTasks = async () => {
     }
 }
 
+// 重新加载详情页全部数据；项目无权查看时不再请求任务，避免继续报错
 const reloadAll = async () => {
     await loadProject()
     if (forbidden.value) return
     await loadTasks()
 }
 
+// 首次进入：先恢复登录用户（决定编辑 / 管理权限），再并行初始化成员、字段并加载详情
 onMounted(async () => {
     memberStore.initMembers()
     fieldStore.initFields().catch(() => {})
@@ -165,9 +181,12 @@ onMounted(async () => {
 const parentPath = '/project/board'
 const parentLabel = '项目看板'
 
+// 返回项目看板（普通项目与归档项目都从看板进入）
 const goBack = () => router.push(parentPath)
 
+// 跳到任务看板并带上当前项目
 const openBoard = () => router.push({ path: '/task/board', query: { projectId: projectId.value } })
+// 跳到里程碑看板并带上当前项目
 const openMilestoneBoard = () => router.push({ path: '/milestone/board', query: { projectId: projectId.value } })
 
 // ——— 编辑项目 ———
@@ -177,6 +196,7 @@ const pmLockedTo = computed(() =>
 )
 const editVisible = ref(false)
 
+// 打开编辑弹窗；只有项目负责人或管理员可以编辑
 const openEditProject = () => {
     if (!canManage.value) {
         ElMessage.warning('只有项目负责人或管理员可以编辑项目')
@@ -185,6 +205,12 @@ const openEditProject = () => {
     editVisible.value = true
 }
 
+/**
+ * 提交项目编辑，成功后关闭弹窗并整页刷新（项目信息与权限都由详情接口重算）。
+ *
+ * @param {object} payload 弹窗校验后的项目表单数据。
+ * @sideEffect 调 updateProject、提示结果、重新加载详情。
+ */
 const submitProjectEdit = async (payload) => {
     try {
         await updateProject(projectId.value, payload)
@@ -200,6 +226,13 @@ const submitProjectEdit = async (payload) => {
 const templateFormVisible = ref(false)
 const templateDraft = ref(null)
 
+/**
+ * 打开「另存为模板」：把当前项目结构转成模板草稿，再交给模板表单弹窗补齐名称等信息。
+ *
+ * 项目还没有任务时无法生成模板，只提示、不打开弹窗。
+ *
+ * @sideEffect 调 buildTemplateDraft，改写草稿与弹窗状态。
+ */
 const openSaveAsTemplate = () => {
     if (!project.value) return
     const draft = buildTemplateDraft({
@@ -215,6 +248,12 @@ const openSaveAsTemplate = () => {
     templateFormVisible.value = true
 }
 
+/**
+ * 保存模板草稿并关闭弹窗，之后可在「项目模板」中继续维护。
+ *
+ * @param {object} payload 模板表单数据（名称、字段、任务清单等）。
+ * @sideEffect 调 templateStore.createTemplate、提示结果。
+ */
 const submitTemplateDraft = async (payload) => {
     try {
         await templateStore.createTemplate(payload)
@@ -226,6 +265,7 @@ const submitTemplateDraft = async (payload) => {
     }
 }
 
+// 打开任务详情抽屉
 const openTask = (row) => {
     drawerTaskId.value = row.id
     drawerVisible.value = true
@@ -245,6 +285,11 @@ const gotoTasks = (status) => {
     statusFilter.value = status
     tab.value = 'tasks'
 }
+/**
+ * 指标卡点击：成员卡直接切到成员 tab，其余按卡片携带的筛选语义切到任务 tab。
+ *
+ * @param {object} [payload] 指标卡携带的条件（tab / status / assignee / onlyBlocked / onlyOverdue）。
+ */
 const selectStat = (payload = {}) => {
     if (payload.tab === 'members') {
         tab.value = 'members'
@@ -257,6 +302,7 @@ const selectStat = (payload = {}) => {
     tab.value = 'tasks'
 }
 
+// 切回概览时重置任务筛选，避免下次进任务 tab 还残留上次的条件
 const switchTab = (name) => {
     if (name === 'overview') resetTaskFilters()
 }
@@ -273,6 +319,11 @@ watch(projectId, () => {
     reloadAll()
 })
 
+/**
+ * 关闭并归档项目：确认后项目转入归档，所有任务变为只读，历史与时间线完整保留。
+ *
+ * @sideEffect 弹确认框、调 closeProject、提示并重新加载详情。
+ */
 const closeHandler = async () => {
     try {
         await ElMessageBox.confirm(
@@ -292,6 +343,11 @@ const closeHandler = async () => {
     }
 }
 
+/**
+ * 撤销归档：项目恢复为执行中并重新可编辑，已删除的任务不会被自动恢复。
+ *
+ * @sideEffect 弹确认框、调 reopenProject、提示并重新加载详情。
+ */
 const reopenHandler = async () => {
     try {
         await ElMessageBox.confirm(

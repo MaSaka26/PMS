@@ -31,6 +31,11 @@ const fieldStore = useFieldStore()
 
 const formRef = ref(null)
 
+/**
+ * 生成新增项目时的表单初始值：默认中优先级、负责人与成员都为空。
+ *
+ * @returns {object} 一份全新的表单对象。
+ */
 const emptyForm = () => ({
     icon: 'Apple',
     title: '',
@@ -48,7 +53,11 @@ const emptyForm = () => ({
 })
 const form = ref(emptyForm())
 
-// 未选择创建时间时，默认用今天
+/**
+ * 取本地时区的今天（YYYY-MM-DD），创建时间留空时用它兜底。
+ *
+ * @returns {string} YYYY-MM-DD 格式的今天。
+ */
 const today = () => {
     const d = new Date()
     const pad = (n) => String(n).padStart(2, '0')
@@ -63,6 +72,13 @@ const visibleProjectFields = computed(() => {
     return all.filter((f) => ids.includes(f.id))
 })
 
+/**
+ * 把项目对象回填到表单；传 null 表示新增。
+ *
+ * pmLockedTo 有值时强制把负责人改成自己，并保证自己也在成员列表里。
+ *
+ * @param {object|null} project 要编辑的项目。
+ */
 const fillForm = (project) => {
     if (!project) {
         form.value = emptyForm()
@@ -122,6 +138,7 @@ const filteredIcons = computed(() => {
         : iconNames
 })
 
+/** 选中图标并收起图标选择面板。 */
 const selectIcon = (name) => {
     form.value.icon = name
     iconPickerVisible.value = false
@@ -154,7 +171,12 @@ const disableProjectEnd = (time) => {
     return time.getTime() < new Date(`${form.value.startDate}T00:00:00`).getTime()
 }
 
-// 项目自定义字段：只有“必填”才生成校验规则
+/**
+ * 为项目自定义字段生成校验规则：只有「必填」字段才返回规则。
+ *
+ * @param {object} field 字段配置，含 required / type / label。
+ * @returns {Array} Element Plus 表单规则数组。
+ */
 const projectFieldRules = (field) => {
     if (!field.required) return []
     return [
@@ -166,10 +188,18 @@ const projectFieldRules = (field) => {
     ]
 }
 
+/** 关闭弹窗，不做提交。 */
 const handleCancel = () => {
     visible.value = false
 }
 
+/**
+ * 校验表单后把项目数据交给父组件保存。
+ *
+ * 创建时间留空时补今天；负责人会被兜底并入成员列表（去重、去空）。
+ *
+ * @sideEffect 校验失败直接返回；通过后 emit('submit', payload)。
+ */
 const handleConfirm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return

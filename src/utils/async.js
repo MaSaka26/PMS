@@ -9,6 +9,10 @@
 /**
  * 单个任务幂等：并发调用共享同一个 promise，完成后释放，
  * 后续可以再次调用（用于显式刷新）。
+ *
+ * @param {Function} loader 真实加载函数，调用参数原样透传。
+ * @returns {Function} 包装后的加载函数；附带 isPending() 查询是否有请求在飞。
+ * @note 同步抛错也会转成 rejected promise，调用方只需处理一种失败形态。
  */
 export function createIdempotentLoader(loader) {
     let pending = null
@@ -30,6 +34,10 @@ export function createIdempotentLoader(loader) {
 /**
  * 按 key 隔离的幂等：projectStore 按 scope（active / archived / all）
  * 分别缓存，避免「看归档时拿不到活动项目」这类互相覆盖。
+ *
+ * @param {Function} loader 真实加载函数，第一个参数是 key，其余参数原样透传。
+ * @returns {Function} (key, ...args) => Promise；附带 isPending(key)。
+ * @note 同一 key 并发复用同一个 promise，不同 key 互不阻塞。
  */
 export function createKeyedIdempotentLoader(loader) {
     const pending = new Map()

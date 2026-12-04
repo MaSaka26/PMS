@@ -1,5 +1,5 @@
 /**
- * src/mock/db/seed/index.js
+ * src/mock/db/seed/seedData.js
  * 种子装配：SEED_VERSION=19，按内容指纹判定重置，聚合 projects/milestones/tasks/members/users 为 defaultData。
  */
 import { seedProjects } from './projects.js'
@@ -23,6 +23,16 @@ const SIGNATURE_PAYLOAD = {
 }
 
 // djb2：足够区分内容差异，且不引第三方依赖（浏览器与 node 里行为一致）
+/**
+ * 计算种子内容指纹（djb2）。
+ *
+ * 只用来判断「种子源码是否变了」，不用于安全场景；相同输入必然得到相同结果，
+ * 因此浏览器与 node 里算出的值一致。
+ *
+ * @param {any} value 任意可 JSON 序列化的值。
+ * @returns {string} 36 进制指纹字符串。
+ * @note 序列化顺序敏感：调整对象里的键顺序也会让指纹变化（同样会触发一次重置，属预期行为）。
+ */
 function hashSeed(value) {
     const text = JSON.stringify(value)
     let hash = 5381
@@ -38,6 +48,16 @@ export const SEED_SIGNATURE = hashSeed(SIGNATURE_PAYLOAD)
 // 抽成纯函数放在这里（而不是散在 db/index.js 的 load 里）是为了能被 node:test 覆盖：
 // load() 依赖 localStorage，测试里跑不起来，但这条判定本身不碰存储。
 // 方向是单向的：只认「代码比本地新」，本地比代码新（拿到缓存的旧 bundle）绝不能刷。
+/**
+ * 判断本地数据是否需要整份重置为种子数据。
+ *
+ * 单向判定：只认「本地版本比代码旧」或「版本相同但种子内容指纹不同」，
+ * 本地版本比代码新时一律返回 false —— 那是浏览器缓存了旧 bundle，重置会用旧种子抹掉新数据。
+ *
+ * @param {object|null} data 从 localStorage 读出的数据库快照。
+ * @returns {boolean} true 表示应丢弃本地数据、回到 defaultData。
+ * @note 纯函数，不读写存储，便于单测；指纹只算种子内容，用户自己改的数据不参与。
+ */
 export function shouldResetSeed(data) {
     if (!data || !data.seedVersion) return true
     if (data.seedVersion < SEED_VERSION) return true

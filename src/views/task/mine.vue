@@ -77,17 +77,21 @@ const overdueCount = computed(() => sortedTasks.value.filter(isTaskOverdue).leng
 const projectTitle = (id) => projectMap.value.get(id)?.title || '未知项目'
 const rowClassName = ({ row }) => (isTaskOverdue(row) ? 'my-row is-overdue' : 'my-row')
 
+// 行点击打开任务详情抽屉；点在「看板定位」按钮上时不触发
 const openTask = (row, column, event) => {
     if (event?.target?.closest?.('.locate-btn')) return
     drawerTaskId.value = row.id
     drawerVisible.value = true
 }
+// 跳到任务看板并选中该任务所属项目
 const goBoard = (row) => router.push({ path: '/task/board', query: { projectId: row.projectId } })
+// 跳到看板并带上 taskId，由看板页负责滚动定位到具体卡片
 const locateOnBoard = (row) => router.push({
     path: '/task/board',
     query: { projectId: row.projectId, taskId: row.id }
 })
 
+// 首次进入：恢复登录用户后并行加载成员 / 项目 / 任务，单项失败不阻塞列表展示
 onMounted(async () => {
     loading.value = true
     try {

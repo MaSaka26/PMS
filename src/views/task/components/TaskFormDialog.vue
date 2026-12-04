@@ -31,13 +31,24 @@ const visible = computed({
 const isEdit = computed(() => !!props.task)
 const dialogTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务'))
 
-// 本地日期（YYYY-MM-DD），避免 toISOString 的时区偏移
+/**
+ * 取本地时区的今天（YYYY-MM-DD）。
+ *
+ * 不用 toISOString，避免时区偏移把日期算成前一天或后一天。
+ *
+ * @returns {string} YYYY-MM-DD 格式的今天。
+ */
 const todayStr = () => {
     const d = new Date()
     const pad = (n) => String(n).padStart(2, '0')
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/**
+ * 生成新增任务时的表单初始值：默认待办、无人负责、创建与计划开始均为今天。
+ *
+ * @returns {object} 一份全新的表单对象，每次调用都是新引用。
+ */
 const emptyForm = () => ({
     title: '',
     desc: '',
@@ -57,6 +68,13 @@ const emptyForm = () => ({
 })
 const form = ref(emptyForm())
 
+/**
+ * 把任务对象回填到表单；传 null 表示新增，重置为空表单。
+ *
+ * 计划开始缺失时按创建时间兜底，数组与对象字段都做浅拷贝，避免直接改到原任务。
+ *
+ * @param {object|null} task 要编辑的任务。
+ */
 const fillForm = (task) => {
     if (!task) {
         form.value = emptyForm()
@@ -94,6 +112,12 @@ const dueLowerBound = computed(() => {
     return a > b ? a : b
 })
 
+/**
+ * 校验截止日期不早于「创建时间」与「计划开始」中较晚的那个。
+ *
+ * @param {*} value 选中的截止日期（YYYY-MM-DD）。
+ * @param {Function} callback Element Plus 校验回调。
+ */
 const validateDueDate = (rule, value, callback) => {
     if (!value || !dueLowerBound.value) return callback()
     if (value < dueLowerBound.value) {
@@ -102,6 +126,12 @@ const validateDueDate = (rule, value, callback) => {
     callback()
 }
 
+/**
+ * 校验计划开始不晚于已选的截止日期。
+ *
+ * @param {*} value 选中的计划开始日期（YYYY-MM-DD）。
+ * @param {Function} callback Element Plus 校验回调。
+ */
 const validatePlannedStart = (rule, value, callback) => {
     if (!value) return callback()
     if (form.value.dueDate && value > form.value.dueDate) {
@@ -117,7 +147,12 @@ const rules = {
     dueDate: [{ validator: validateDueDate, trigger: 'change' }]
 }
 
-// 自定义字段：只有“必填”才生成校验规则
+/**
+ * 为自定义字段生成校验规则：只有「必填」字段才返回规则，其余返回空数组。
+ *
+ * @param {object} field 字段配置，含 required / type / label。
+ * @returns {Array} Element Plus 表单规则数组。
+ */
 const fieldRules = (field) => {
     if (!field.required) return []
     return [{
@@ -135,7 +170,12 @@ const disableDueDate = (time) => {
     return time.getTime() < new Date(`${dueLowerBound.value}T00:00:00`).getTime()
 }
 
-// 创建时间被改到截止日期之后时，清掉非法的截止日期
+/**
+ * 创建时间被改到截止日期之后时，清空已失效的截止日期让用户重选。
+ *
+ * @param {string} value 新的创建时间（YYYY-MM-DD）。
+ * @sideEffect 修改表单的 dueDate，并弹一次 warning 提示。
+ */
 const onCreatedAtChange = (value) => {
     if (form.value.dueDate && value && form.value.dueDate < value) {
         form.value.dueDate = ''
@@ -148,10 +188,19 @@ const dependencyOptions = computed(() =>
     props.tasks.filter((t) => t.id !== props.task?.id && t.status !== 'canceled')
 )
 
+/** 关闭弹窗，不做提交。 */
 const handleCancel = () => {
     visible.value = false
 }
 
+/**
+ * 校验表单后把任务数据交给父组件保存。
+ *
+ * 状态由负责人推导：新建时留空 = 待办、选了人 = 进行中；编辑时待办补上负责人也会转为进行中。
+ * 非待办、非已取消的任务必须有负责人，否则拦下要求先选人。
+ *
+ * @sideEffect 校验失败直接返回；缺负责人时弹 warning；通过后 emit('submit', { ...form, status })。
+ */
 const handleConfirm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return

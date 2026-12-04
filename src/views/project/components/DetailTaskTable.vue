@@ -44,10 +44,18 @@ const onlyOverdueValue = computed({
     set: (value) => emit('update:onlyOverdue', value)
 })
 
-// 逾期行整行标红：与指标卡「逾期」口径一致（无 dueDate 或已验收/已取消不计）
+/**
+ * 判断任务是否逾期，逾期行整行标红。
+ *
+ * 与指标卡「逾期」口径一致：无 dueDate 或已验收 / 已取消都不算逾期。
+ *
+ * @param {object} task 任务对象。
+ * @returns {boolean} 逾期返回 true。
+ */
 const isOverdue = (task) => getDueLevel(task.dueDate, task.status)?.level === 'overdue'
 const rowClassName = ({ row }) => (isOverdue(row) ? 'task-row is-overdue' : 'task-row')
 
+/** 按状态 / 负责人 / 仅阻塞 / 仅逾期四个条件筛出表格要显示的任务。 */
 const filteredTasks = computed(() => {
     return props.tasks.filter((t) => {
         if (statusValue.value !== 'all' && t.status !== statusValue.value) return false

@@ -47,6 +47,11 @@ const isLastField = (field) =>
 
 const emptyText = computed(() => `还没有${TARGET_LABEL[activeTarget.value]}，先新增一个试试`)
 
+/**
+ * 拉取字段配置（强制刷新，跳过 store 缓存）。
+ *
+ * @sideEffect 调 fieldStore.initFields、改写 loading，失败时弹提示。
+ */
 const load = async () => {
     loading.value = true
     try {
@@ -64,6 +69,7 @@ const editingId = ref('')
 const isEdit = computed(() => !!editingId.value)
 const dialogTitle = computed(() => (isEdit.value ? '编辑字段' : '新增字段'))
 
+// 生成一份空白表单；新增时作用对象默认取当前分组
 const emptyForm = () => ({
     label: '',
     type: 'text',
@@ -91,12 +97,19 @@ const rules = {
     ]
 }
 
+/**
+ * 校验当前用户是否有字段配置权限（仅管理员）。
+ *
+ * @returns {boolean} 有权限返回 true。
+ * @sideEffect 无权限时弹警告提示。
+ */
 const ensureManage = () => {
     if (canManage.value) return true
     ElMessage.warning('只有管理员可以修改字段配置')
     return false
 }
 
+// 打开新增弹窗：清空表单、清掉编辑中的 id 与残留校验提示
 const openCreate = () => {
     if (!ensureManage()) return
     editingId.value = ''
@@ -105,6 +118,7 @@ const openCreate = () => {
     formRef.value?.clearValidate()
 }
 
+// 打开编辑弹窗：把字段当前值回填到表单，作用对象创建后不可更改
 const openEdit = (field) => {
     if (!ensureManage()) return
     editingId.value = field.id
@@ -120,6 +134,7 @@ const openEdit = (field) => {
     formRef.value?.clearValidate()
 }
 
+// 关闭弹窗并清空编辑中的 id，保证下次打开是干净状态
 const closeDialog = () => {
     dialogVisible.value = false
     editingId.value = ''
@@ -130,6 +145,13 @@ const onTypeChange = (type) => {
     if (type !== 'select') form.options = []
 }
 
+/**
+ * 提交字段表单：校验通过后按是否有 editingId 走新增 / 编辑。
+ *
+ * 新增成功后自动切到该字段所属分组，避免「创建成功但在列表里看不到」。
+ *
+ * @sideEffect 校验表单、调 fieldStore 的增改接口、提示结果并关闭弹窗。
+ */
 const submitForm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
@@ -158,6 +180,13 @@ const submitForm = async () => {
 }
 
 // ——— 启停 / 排序 / 删除 ———
+/**
+ * 启用 / 停用字段：停用只是从表单里隐藏，已填写的值仍然保留。
+ *
+ * @param {object} field 目标字段。
+ * @param {boolean} enabled 目标状态（由开关切换给出）。
+ * @sideEffect 调 fieldStore.toggleField、提示结果。
+ */
 const toggleField = async (field, enabled) => {
     if (!ensureManage()) return
     try {
@@ -168,6 +197,13 @@ const toggleField = async (field, enabled) => {
     }
 }
 
+/**
+ * 调整字段顺序：只在同一作用对象内上移 / 下移，真实顺序不受当前搜索过滤影响。
+ *
+ * @param {object} field 目标字段。
+ * @param {number} direction -1 上移，1 下移。
+ * @sideEffect 调 fieldStore.moveField，失败时弹提示。
+ */
 const moveField = async (field, direction) => {
     if (!ensureManage()) return
     try {
@@ -177,6 +213,12 @@ const moveField = async (field, direction) => {
     }
 }
 
+/**
+ * 删除字段（不可恢复），确认文案里会引导用户改用「停用」。
+ *
+ * @param {object} field 要删除的字段。
+ * @sideEffect 弹确认框、调 fieldStore.removeField、提示结果。
+ */
 const removeField = async (field) => {
     if (!ensureManage()) return
     try {
@@ -196,6 +238,7 @@ const removeField = async (field) => {
     }
 }
 
+// 首次进入：先恢复登录用户（决定是否可编辑），再加载字段配置
 onMounted(async () => {
     await userStore.restoreUserInfo()
     load()

@@ -17,8 +17,14 @@ const tasks = computed({
     set: (value) => emit('update:modelValue', value)
 })
 
+/** 生成任务内唯一的临时 key，用于列表渲染与前置依赖引用。 */
 const newKey = () => `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
 
+/**
+ * 在清单末尾追加一个空白任务：默认中优先级、第 0 天开始、工期 1 天、无前置。
+ *
+ * @sideEffect 通过 v-model 更新父组件持有的任务数组。
+ */
 const addTask = () => {
     tasks.value = [
         ...tasks.value,
@@ -34,6 +40,12 @@ const addTask = () => {
     ]
 }
 
+/**
+ * 删除指定任务，并把它从其它任务的前置依赖里一并剔除，避免留下悬空依赖。
+ *
+ * @param {number} index 要删除的任务下标。
+ * @sideEffect 通过 v-model 更新父组件持有的任务数组。
+ */
 const removeTask = (index) => {
     const removed = tasks.value[index]
     tasks.value = tasks.value
@@ -44,6 +56,13 @@ const removeTask = (index) => {
         }))
 }
 
+/**
+ * 上移 / 下移一条任务，越界时什么也不做。
+ *
+ * @param {number} index 当前下标。
+ * @param {number} direction -1 上移，1 下移。
+ * @sideEffect 通过 v-model 更新父组件持有的任务数组。
+ */
 const moveTask = (index, direction) => {
     const target = index + direction
     if (target < 0 || target >= tasks.value.length) return

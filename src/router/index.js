@@ -85,6 +85,20 @@ const router = createRouter({
 // 已登录 但 访问 /login → 跳回 /project/board
 // token 变化后调用 /info 校验，账号被停用 / 失效时立即退回登录页
 let verifiedToken = "";
+/**
+ * 全局前置守卫：决定本次导航是放行、重定向还是取消。
+ *
+ * 分支顺序：
+ * 1. 公开路由（meta.public，目前只有 /login）：已登录还去登录页就跳回 /project/board，否则放行；
+ * 2. 没有 token：拦回登录页，并把原地址写进 query.redirect，登录后可回跳；
+ * 3. token 与上一次校验通过的 token 不同（首次进入、换账号、token 被改写）：动态导入 userStore，
+ *    优先用它已缓存的 userInfo，没有再走 /info 校验；校验失败就清空 verifiedToken 并退回登录页；
+ * 4. 其余情况直接放行。
+ *
+ * @param {object} to 目标路由对象，含 path / fullPath / meta。
+ * @returns {Promise<boolean|object|string>} true 放行；路由对象或路径字符串表示重定向（返回重定向即取消当前导航）。
+ * @sideEffect 读取 localStorage 中的 token；首次校验时可能触发 store 的 /info 请求。
+ */
 router.beforeEach(async (to) => {
   const token = localStorage.getItem(TOKEN_KEY) || "";
 
@@ -128,6 +142,15 @@ router.beforeEach(async (to) => {
 });
 
 // 每次路由切换后更新浏览器标题：<无空格前缀>|<页面名>
+/**
+ * 全局后置钩子：每次导航完成后更新浏览器标签页标题。
+ *
+ * 有 meta.title 时拼成「PMS项目管理系统|页面名」，没有标题时只显示系统名。
+ *
+ * @param {object} to 已完成导航的目标路由对象。
+ * @returns {void}
+ * @sideEffect 修改 document.title。
+ */
 router.afterEach((to) => {
   document.title = to.meta.title ? `PMS项目管理系统|${to.meta.title}` : 'PMS项目管理系统'
 });

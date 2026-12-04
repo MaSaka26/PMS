@@ -60,6 +60,13 @@ const editingProject = ref(null)
 // id -> 姓名：直接用 store 提供的方法
 const memberName = memberStore.memberName
 
+/**
+ * 加载项目看板的三块数据：普通泳道（分页）、置顶泳道、归档泳道。
+ *
+ * 三个请求并行发出并共用当前关键字；若置顶 / 删除导致当前页变空，会自动回退一页重新加载。
+ *
+ * @sideEffect 调三次 getProjectList、改写列表与分页状态，失败时弹错误提示。
+ */
 const loadProjects = async () => {
     loading.value = true
     try {
@@ -102,6 +109,12 @@ const loadProjects = async () => {
 }
 
 // ——— 置顶与泳道排序 ———
+/**
+ * 置顶 / 取消置顶项目，操作后回到第 1 页重新加载。
+ *
+ * @param {object} project 目标项目。
+ * @sideEffect 调 pinProject、提示结果、重新加载列表。
+ */
 const pinHandler = async (project) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以置顶项目')
@@ -117,6 +130,13 @@ const pinHandler = async (project) => {
     }
 }
 
+/**
+ * 调整项目在泳道内的顺序（上移 / 下移）。
+ *
+ * @param {object} project 目标项目。
+ * @param {'up'|'down'} direction 移动方向。
+ * @sideEffect 调 moveProject、重新加载列表。
+ */
 const moveHandler = async (project, direction) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以调整项目顺序')
@@ -130,16 +150,19 @@ const moveHandler = async (project, direction) => {
     }
 }
 
+// 回车 / 点击查询：回到第 1 页再按关键字重新加载
 const handleSearch = () => {
     page.value = 1
     loadProjects()
 }
 
+// 翻页：写入新页码并重新加载当前页
 const handlePageChange = (value) => {
     page.value = value
     loadProjects()
 }
 
+// 打开新建弹窗；editingProject 置空表示新增
 const openCreate = () => {
     editingProject.value = null
     dialogVisible.value = true
@@ -148,6 +171,7 @@ const openCreate = () => {
 // 新建下拉：空白项目 / 从模板创建
 const templatePickerVisible = ref(false)
 
+// 新建下拉分流：「从模板创建」打开模板选择弹窗，其余走空白新建
 const handleCreateCommand = (command) => {
     if (command === 'template') {
         templatePickerVisible.value = true
@@ -162,6 +186,7 @@ const handleTemplateApplied = (project) => {
     if (project?.id) router.push(`/project/${project.id}`)
 }
 
+// 打开编辑弹窗；无管理权限时只提示，不打开弹窗
 const openEdit = (project) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以编辑项目')
@@ -172,6 +197,12 @@ const openEdit = (project) => {
 }
 
 // 弹窗只负责收集和校验，保存仍由页面统一处理
+/**
+ * 提交新建 / 编辑表单：有 editingProject 走更新，否则创建项目。
+ *
+ * @param {object} payload 弹窗校验后的项目表单数据。
+ * @sideEffect 调 updateProject / createProject、提示结果、关闭弹窗并刷新列表。
+ */
 const submitProject = async (payload) => {
     try {
         if (editingProject.value) {
@@ -190,6 +221,14 @@ const submitProject = async (payload) => {
     }
 }
 
+/**
+ * 删除项目（不可恢复），删除前二次确认。
+ *
+ * 若删掉的是当前页最后一条且不在第 1 页，会先回退一页再刷新。
+ *
+ * @param {object} project 要删除的项目。
+ * @sideEffect 弹确认框、调 deleteProject、刷新列表。
+ */
 const removeProject = async (project) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以删除项目')
@@ -213,6 +252,14 @@ const removeProject = async (project) => {
 }
 
 // 关闭项目 → 进入项目看板的归档泳道，数据只读但完整保留
+/**
+ * 关闭并归档项目：确认后项目进入归档泳道，所有任务变为只读。
+ *
+ * 若关闭的是当前页最后一条且不在第 1 页，会先回退一页再刷新。
+ *
+ * @param {object} project 要归档的项目。
+ * @sideEffect 弹确认框、调 closeProject、刷新列表。
+ */
 const closeProjectHandler = async (project) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以关闭项目')
@@ -240,6 +287,12 @@ const closeProjectHandler = async (project) => {
 }
 
 // 撤销归档：归档泳道上的按钮，只有项目负责人或管理员可用
+/**
+ * 撤销归档：项目重新回到普通泳道并恢复可编辑。
+ *
+ * @param {object} project 归档泳道里的项目。
+ * @sideEffect 弹确认框、调 reopenProject、刷新列表。
+ */
 const reopenHandler = async (project) => {
     if (!canManage(project)) {
         ElMessage.warning('只有项目负责人或管理员可以撤销归档')

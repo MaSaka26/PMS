@@ -23,6 +23,11 @@ const visible = computed({
 const isEdit = computed(() => !!props.milestone)
 const formRef = ref(null)
 
+/**
+ * 生成新建里程碑时的表单初始值：默认从今天起、工期 3 天、无承诺截止。
+ *
+ * @returns {object} 一份全新的表单对象。
+ */
 const emptyForm = () => ({
   title: '',
   code: '',
@@ -64,7 +69,16 @@ const rules = {
   ]
 }
 
+/** 关闭弹窗，不做提交。 */
 const handleCancel = () => { visible.value = false }
+/**
+ * 校验表单并把里程碑数据转成接口结构提交。
+ *
+ * 承诺截止不能早于计划开始；commitment 保持 { dueDate, confirmedAt } 结构，
+ * 编辑时日期没变就保留原确认时间，只有真正改了承诺才刷新为当前时间。
+ *
+ * @sideEffect 校验失败或承诺截止非法时不提交（后者弹 warning）；通过后 emit('submit', payload)。
+ */
 const handleConfirm = async () => {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return

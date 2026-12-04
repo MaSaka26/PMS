@@ -25,6 +25,16 @@ import { fail, ok } from '@/utils/response.js'
 
 // 详情类写操作的统一前置：取任务 + 所属项目，并做软删除与归档守卫。
 // 返回 { task, project } 或 { error }，调用方拿 error 直接 return。
+/**
+ * 详情类写操作的统一前置：取任务 + 所属项目，并做软删除与归档守卫。
+ *
+ * 任务不存在或已软删除时直接给 404；项目侧由 guardProject 判定（归档项目只读等）。
+ *
+ * @param {string} id 任务 id。
+ * @returns {{ task?: object, project?: object, error?: object }} 成功时返回 { task, project }；
+ *          失败时返回 { error }，调用方直接 `if (error) return error` 即可。
+ * @note 不修改任何数据，也不写盘。
+ */
 const taskContext = (id) => {
   const task = db.tasks.find((t) => t.id === id)
   if (!task || task.deletedAt) return { error: fail(404, '任务不存在') }
@@ -34,6 +44,16 @@ const taskContext = (id) => {
 }
 
 // ——— 列表：过滤软删除，支持 projectId ———
+/**
+ * GET /api/tasks
+ * 任务列表：默认过滤掉软删除任务，可按 projectId 限定项目。
+ *
+ * 传 includeDeleted=1 时才把已删除任务一并返回（用于追溯）；返回体统一去掉事件数组，避免列表过重。
+ * 本接口不按项目成员做可见性过滤，也不做归档项目的只读限制。
+ *
+ * @param {object} options Mock.js 注入的请求对象，含 url / body。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为任务数组（不含 events）。
+ */
 Mock.mock(/\/api\/tasks(\?.*)?$/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
   const projectId = url.searchParams.get('projectId')
@@ -44,6 +64,16 @@ Mock.mock(/\/api\/tasks(\?.*)?$/, 'get', (options) => {
 })
 
 // ——— 详情：返回任务 + 完整事件（按时间正序） ———
+/**
+ * GET /api/tasks/:id
+ * 任务详情：返回任务本体 + 完整事件时间线。
+ *
+ * 事件按 at 字符串正序排列（ISO 时间可直接按字典序比较），只有详情接口会带 events。
+ * 该接口不做软删除与项目归档校验，仅按 id 查任务。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 末段为任务 id。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为任务对象（events 已排序）。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+$/, 'get', (options) => {
   const id = idOf(options.url)
   const task = db.tasks.find((t) => t.id === id)
@@ -55,6 +85,19 @@ Mock.mock(/\/api\/tasks\/[\w-]+$/, 'get', (options) => {
 })
 
 // ——— 新增 ———
+/**
+ * POST /api/tasks
+ * 新建任务。
+ *
+ * 权限：项目成员或管理员；被指派人必须是本项目成员。
+ * 状态规则：待办 = 无人负责，一旦带 assignee 就直接落为进行中；除待办 / 已取消外必须有负责人。
+ * 校验：创建时间 ≤ 截止日期、计划日期不超出项目周期、依赖必须同项目且无环、
+ * 里程碑必须属于当前项目（软删除的里程碑视为不存在）。
+ *
+ * @param {object} options Mock.js 注入的请求对象，body 为任务字段（title / projectId / assignee 等）。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为创建后的任务（不含 events）。
+ * @sideEffect unshift 进 db.tasks、追加 created 事件、同步项目阶段并 save()。
+ */
 Mock.mock('/api/tasks', 'post', (options) => {
   const body = JSON.parse(options.body)
   const project = db.projects.find((p) => p.id === body.projectId)
@@ -119,6 +162,22 @@ Mock.mock('/api/tasks', 'post', (options) => {
 })
 
 // ——— 编辑：状态机 + 权限 + 事件留痕 ———
+/**
+ * PUT /api/tasks/:id
+ * 编辑任务：基本信息、负责人、日期、依赖、里程碑、自定义字段值，以及状态流转。
+ *
+ * 权限分档：基本信息改动需要管理员 / 项目负责人 / 创建人 / 负责人之一；
+ * 改派负责人只允许管理员 / 项目负责人 / 创建人；从待办直接指派仅项目负责人或管理员；
+ * 提交验收（doing→done）要求任务负责人 / 项目负责人 / 管理员；验收、驳回、重开只给项目负责人或管理员。
+ * 状态机：状态变化必须通过 validateTransition；取消 / 恢复必须走专用接口，不能混在普通编辑里；
+ * 驳回与重开必须填原因；阻塞中的任务必须先解除阻塞才能提交验收；
+ * 待办启动时若前置未完成，需要 body.forceStart 才能强行开始。
+ * 事件留痕：状态变化记一条状态事件，字段变化另记一条 edited 事件，两条互不混淆。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 末段为任务 id，body 为部分更新字段（可含 reason / forceStart）。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为更新后的任务（不含 events）。
+ * @sideEffect 覆盖 db.tasks 中对应项、追加事件、同步项目阶段并 save()；reason / forceStart 不落库到任务字段。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+$/, 'put', (options) => {
   const id = idOf(options.url)
   const body = JSON.parse(options.body)
@@ -298,6 +357,17 @@ Mock.mock(/\/api\/tasks\/[\w-]+$/, 'put', (options) => {
 })
 
 // ——— 删除：软删除（保留数据与事件，供追溯） ———
+/**
+ * DELETE /api/tasks/:id
+ * 删除任务：软删除，打 deletedAt 时间戳，任务与其事件都保留供追溯。
+ *
+ * 前置守卫走 taskContext（不存在 / 已删除 → 404，归档项目 → 拒绝），
+ * 权限仅项目负责人或管理员。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 末段为任务 id。
+ * @returns {object} 统一响应包 { code, data: null, msg }。
+ * @sideEffect 给任务写 deletedAt、追加 deleted 事件、同步项目阶段并 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+$/, 'delete', (options) => {
   const { task, project, error } = taskContext(idOf(options.url))
   if (error) return error
@@ -312,6 +382,18 @@ Mock.mock(/\/api\/tasks\/[\w-]+$/, 'delete', (options) => {
 })
 
 // ——— 认领：assignee 为空才能认领，认领人必须是项目成员 ———
+/**
+ * POST /api/tasks/:id/claim
+ * 认领任务：把无主任务指派给自己，并顺带启动。
+ *
+ * 只允许认领 assignee 为空的任务；只能认领给自己（body.assignee 必须等于当前登录用户），
+ * 且认领人必须是项目成员。待办状态会在认领后直接变成进行中。
+ * 前置任务未完成时，认领（等于启动）需要 body.forceStart 才能强行开始。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 形如 /api/tasks/task_x/claim，body 含 { assignee, forceStart }。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为认领后的任务（不含 events）。
+ * @sideEffect 写 assignee / status、追加 claimed 事件、同步项目阶段并 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+\/claim$/, 'post', (options) => {
   // url 形如 /api/tasks/task_seed_2/claim，取倒数第二段才是任务 id
   const id = idBeforeTail(options.url)
@@ -340,6 +422,18 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/claim$/, 'post', (options) => {
 })
 
 // ——— 阻塞 / 解除阻塞：是标记，不是状态 ———
+/**
+ * POST /api/tasks/:id/block
+ * 标记任务阻塞：阻塞是独立标记位，不是状态机里的状态，任务仍保留原 status。
+ *
+ * 只有任务负责人 / 项目负责人 / 管理员可以标记；已取消的任务不能标记，
+ * 且只有待办与进行中的任务可标记（待验收 / 已验收的执行已结束，问题请走驳回）；
+ * 重复标记直接报错，原因必填。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 形如 /api/tasks/task_x/block，body 含 { reason }。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为标记后的任务（不含 events）。
+ * @sideEffect 写 blocked / blockedReason / blockedAt / blockedBy，追加 blocked 事件并 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+\/block$/, 'post', (options) => {
   const id = idBeforeTail(options.url)
   const body = JSON.parse(options.body)
@@ -368,6 +462,16 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/block$/, 'post', (options) => {
   return ok(stripEvents(task))
 })
 
+/**
+ * POST /api/tasks/:id/unblock
+ * 解除任务阻塞：清空阻塞标记与原因，任务状态不变。
+ *
+ * 只有任务负责人 / 项目负责人 / 管理员可以操作；任务当前不在阻塞状态时返回 400。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 形如 /api/tasks/task_x/unblock。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为解除后的任务（不含 events）。
+ * @sideEffect 清空 blocked / blockedReason / blockedAt / blockedBy，追加 unblocked 事件并 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+\/unblock$/, 'post', (options) => {
   const { task, project, error } = taskContext(idBeforeTail(options.url))
   if (error) return error
@@ -388,6 +492,17 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/unblock$/, 'post', (options) => {
 })
 
 // ——— 取消 / 恢复 ———
+/**
+ * POST /api/tasks/:id/cancel
+ * 取消任务：状态置为已取消，并记录原因、时间与操作人，同时顺手清掉阻塞标记。
+ *
+ * 只有项目负责人 / 管理员 / 任务创建人可以取消；已验收的任务不能取消（要返工请走重开），
+ * 已取消的再取消返回 400；取消原因必填。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 形如 /api/tasks/task_x/cancel，body 含 { reason }。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为取消后的任务（不含 events）。
+ * @sideEffect 写 status / canceledReason / canceledAt / canceledBy 并清空阻塞，追加 canceled 事件，同步项目阶段后 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+\/cancel$/, 'post', (options) => {
   const id = idBeforeTail(options.url)
   const body = JSON.parse(options.body)
@@ -416,6 +531,16 @@ Mock.mock(/\/api\/tasks\/[\w-]+\/cancel$/, 'post', (options) => {
   return ok(stripEvents(task))
 })
 
+/**
+ * POST /api/tasks/:id/restore
+ * 恢复任务：把已取消的任务放回待办，并清空负责人（待办 = 无人负责），重新进入任务池等待认领。
+ *
+ * 只有项目负责人或管理员可以恢复；非已取消状态返回 400。
+ *
+ * @param {object} options Mock.js 注入的请求对象，url 形如 /api/tasks/task_x/restore。
+ * @returns {object} 统一响应包 { code, data, msg }，data 为恢复后的任务（不含 events）。
+ * @sideEffect 写 status / assignee，追加 restored 事件，同步项目阶段后 save()。
+ */
 Mock.mock(/\/api\/tasks\/[\w-]+\/restore$/, 'post', (options) => {
   const { task, project, error } = taskContext(idBeforeTail(options.url))
   if (error) return error

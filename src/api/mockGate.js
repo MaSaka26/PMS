@@ -20,6 +20,15 @@ const ENABLED =
 
 let pending = null
 
+/**
+ * 等待 mock 数据层加载完成；未启用 mock 时立即放行。
+ *
+ * 请求拦截器每次都会 await 它：首次调用触发动态 import，之后复用同一个 pending，
+ * 因此并发请求只会加载一次，且都排在 mock 安装完成之后。
+ *
+ * @returns {Promise<void>} mock 就绪（或未启用 mock）时 resolve。
+ * @note 开关由 DEV 或 VITE_USE_MOCK === 'true' 决定，生产构建默认关闭。
+ */
 export function ensureMock() {
   if (!ENABLED) return Promise.resolve()
   if (!pending) {

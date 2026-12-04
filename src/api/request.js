@@ -11,6 +11,16 @@ const request = axios.create({
   timeout: 5000,
 });
 
+/**
+ * 请求拦截器：先等 mock 数据层就绪，再补上登录 token。
+ *
+ * mockjs 会劫持 XMLHttpRequest，必须在本项目发出第一个请求之前完成安装，
+ * 否则该请求会打到真实网络并 404；真实后端模式下 ensureMock 是空操作。
+ *
+ * @param {object} config axios 请求配置。
+ * @returns {Promise<object>} 处理后的配置。
+ * @sideEffect 读取 localStorage 中的 token，写入 Authorization 头。
+ */
 request.interceptors.request.use(
   async (config) => {
     // 模拟数据层是异步 chunk，必须等它装好 XMLHttpRequest 再放行，
@@ -27,6 +37,13 @@ request.interceptors.request.use(
   },
 );
 
+/**
+ * 响应拦截器：按 code === 200 解包，业务失败转成 rejected promise。
+ *
+ * @param {object} response axios 响应，data 为 mock 的统一响应包。
+ * @returns {any} 成功时直接返回业务 data，调用方拿到的就是数据本身而非响应包。
+ * @throws {Error} code 非 200 时抛出响应里的 msg，调用方在 catch 里可直接展示。
+ */
 request.interceptors.response.use(
   (response) => {
     const { code, data, msg } = response.data;

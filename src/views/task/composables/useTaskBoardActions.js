@@ -36,6 +36,11 @@ export function useTaskBoardActions({
 
     const canCancelTask = (task) => canCancel(userStore.userInfo, currentProject.value, task)
 
+    /**
+     * 取当前项目下的全部任务（不区分状态）。
+     *
+     * @returns {Array<object>} 当前项目的任务数组；项目数据未加载时返回空数组。
+     */
     const projectTasks = () => taskStore.taskMap?.[currentProjectId.value] || []
 
     // 尚未完成的前置任务
@@ -59,9 +64,22 @@ export function useTaskBoardActions({
     const assignVisible = ref(false)
     const assigningTask = ref(null)
 
+    /**
+     * 判断任务能否被显式指派：只有「待办且无人负责」的任务可指派，
+     * 且只有项目负责人 / 管理员有权指派。
+     *
+     * @param {object} task 任务对象。
+     * @returns {boolean} 可以指派返回 true。
+     */
     const canAssignTask = (task) =>
         task.status === 'todo' && !task.assignee && canReviewCurrentProject.value
 
+    /**
+     * 打开指派弹窗；没有指派权限时只提示，不打开弹窗。
+     *
+     * @param {object} task 要指派的任务。
+     * @sideEffect 弹警告提示，或记录待指派任务并打开弹窗。
+     */
     const openAssign = (task) => {
         if (!canReviewCurrentProject.value) {
             ElMessage.warning('只有项目负责人或管理员可以指派任务')
@@ -71,6 +89,14 @@ export function useTaskBoardActions({
         assignVisible.value = true
     }
 
+    /**
+     * 确认指派：把任务负责人写为指定成员。
+     *
+     * 前置任务未完成时不拦截，改为二次确认并带上 forceStart，让任务直接开工。
+     *
+     * @param {string} memberId 被指派的成员 id。
+     * @sideEffect 弹确认框、调 taskStore.updateTask 写回负责人、提示并关闭弹窗。
+     */
     const confirmAssign = async (memberId) => {
         const task = assigningTask.value
         if (!task) return
@@ -102,6 +128,14 @@ export function useTaskBoardActions({
         }
     }
 
+    /**
+     * 认领任务：认领人必须是当前项目成员，认领成功后任务自动启动。
+     *
+     * 前置任务未完成时不拦截，改为二次确认后强制认领。
+     *
+     * @param {object} task 要认领的任务。
+     * @sideEffect 弹确认框、调 taskStore.claimTask、提示结果。
+     */
     const claimTask = async (task) => {
         const currentUserId = userStore.userInfo?.id
         if (!currentUserId) {
@@ -244,6 +278,12 @@ export function useTaskBoardActions({
     }
 
     // ——— 阻塞：标记不改变泳道，只挂一个 flag ———
+    /**
+     * 把任务标记为阻塞。
+     *
+     * @param {object} task 要标记的任务。
+     * @sideEffect 弹输入框、调 taskStore.blockTask、提示结果。
+     */
     const blockHandler = async (task) => {
         if (!canOperateTask(task)) {
             ElMessage.warning('只有任务负责人、项目负责人或管理员可以标记阻塞')
@@ -274,6 +314,12 @@ export function useTaskBoardActions({
         }
     }
 
+    /**
+     * 解除任务的阻塞标记。
+     *
+     * @param {object} task 要解除阻塞的任务。
+     * @sideEffect 调 taskStore.unblockTask、提示结果。
+     */
     const unblockHandler = async (task) => {
         if (!canOperateTask(task)) {
             ElMessage.warning('只有任务负责人、项目负责人或管理员可以解除阻塞')
@@ -288,6 +334,12 @@ export function useTaskBoardActions({
     }
 
     // ——— 取消 / 恢复 ———
+    /**
+     * 取消任务：取消原因是必填项，取消后任务进入「已取消」且不再计入完成率。
+     *
+     * @param {object} task 要取消的任务。
+     * @sideEffect 弹输入框、调 taskStore.cancelTask、提示结果。
+     */
     const cancelHandler = async (task) => {
         if (!canCancelTask(task)) {
             ElMessage.warning('只有项目负责人、管理员或任务创建人可以取消任务')
@@ -318,6 +370,12 @@ export function useTaskBoardActions({
         }
     }
 
+    /**
+     * 恢复已取消的任务到「待办」，并展开已取消折叠区，让用户能看到恢复结果。
+     *
+     * @param {object} task 要恢复的任务。
+     * @sideEffect 调 taskStore.restoreTask、提示结果、展开折叠区。
+     */
     const restoreHandler = async (task) => {
         if (!canReviewCurrentProject.value) {
             ElMessage.warning('只有项目负责人或管理员可以恢复任务')
@@ -332,6 +390,12 @@ export function useTaskBoardActions({
         }
     }
 
+    /**
+     * 删除任务：物理移除且不可恢复，确认文案里会引导用户改用「取消任务」。
+     *
+     * @param {object} task 要删除的任务。
+     * @sideEffect 弹确认框、调 taskStore.removeTask、提示结果。
+     */
     const removeTask = async (task) => {
         if (!canDeleteTask(userStore.userInfo, currentProject.value)) {
             ElMessage.warning('只有项目负责人或管理员可以删除任务')

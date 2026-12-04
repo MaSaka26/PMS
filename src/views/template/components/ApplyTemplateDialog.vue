@@ -29,10 +29,20 @@ const pmLockedTo = computed(() =>
 )
 
 const pad = (n) => String(n).padStart(2, '0')
+/** 取本地时区的今天（YYYY-MM-DD），作为项目开始日期的默认值。 */
 const todayStr = () => {
     const d = new Date()
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
+/**
+ * 在 YYYY-MM-DD 日期上加减天数。
+ *
+ * 按本地零点构造再 setDate，返回同样格式的字符串，避免时区偏移。
+ *
+ * @param {string} dateStr 基准日期（YYYY-MM-DD）。
+ * @param {number} days 偏移天数，可为负。
+ * @returns {string} 计算后的日期（YYYY-MM-DD）。
+ */
 const addDays = (dateStr, days) => {
     const d = new Date(`${dateStr}T00:00:00`)
     d.setDate(d.getDate() + days)
@@ -75,7 +85,12 @@ watch(
     }
 )
 
-// 预览：按模板任务与开始日期算出实际日期
+/**
+ * 按模板任务与所选开始日期，算出预览用的计划开始 / 截止日期。
+ *
+ * 计划开始 = 开始日期 + startOffset；截止日期 = 计划开始 + 工期 - 1（工期至少按 1 天算）。
+ * 模板没有任务或还没选开始日期时返回空列表。
+ */
 const previewTasks = computed(() => {
     if (!props.template?.tasks?.length || !form.value.startDate) return []
     return [...props.template.tasks]
@@ -90,15 +105,24 @@ const previewTasks = computed(() => {
         })
 })
 
+/** 把前置任务的 key 列表补成任务名，找不到的 key 直接忽略。 */
 const depNames = (task) =>
     (task.dependsOn || [])
         .map((key) => props.template?.tasks?.find((t) => t.key === key)?.title)
         .filter(Boolean)
 
+/** 关闭弹窗，不做提交。 */
 const handleCancel = () => {
     visible.value = false
 }
 
+/**
+ * 校验表单后把「用模板建项目」的入参交给父组件。
+ *
+ * 负责人会被兜底并入成员列表（去重、去空），任务清单由父组件按模板展开。
+ *
+ * @sideEffect 校验失败直接返回；通过后 emit('submit', payload)。
+ */
 const handleConfirm = async () => {
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
