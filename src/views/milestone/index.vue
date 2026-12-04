@@ -42,7 +42,7 @@ const STATUS_COLOR = {
 }
 
 // 项目列表用于单选下拉；归档项目也可查看，只在名称后标注
-const projects = computed(() => projectStore.projectList || [])
+const projects = computed(() => projectStore.allProjects || [])
 const canManage = computed(() => canManageProject(userStore.userInfo, projectStore.getById(projectId.value)))
 
 // 只看当前选中的这一个对象：projectId 始终有值，不存在「全部项目」视图

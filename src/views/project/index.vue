@@ -46,7 +46,7 @@ const dialogVisible = ref(false)
 const projectList = ref([])
 // 置顶泳道单独加载，不参与普通泳道分页
 const pinnedProjects = ref([])
-// 归档泳道：自己持有本地 ref，绝不共用 projectStore.projectList（两个 scope 会互相覆盖）
+// 归档泳道：自己持有本地 ref，和普通泳道独立分页；store 内已按 scope 分桶缓存
 const archivedProjects = ref([])
 const loading = ref(true)
 const keyword = ref('')

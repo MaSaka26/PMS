@@ -33,12 +33,10 @@ const me = computed(() => userStore.userInfo || {})
 
 const projectMap = computed(() => {
     const map = new Map()
-    for (const p of projectStore.projectList) map.set(p.id, p)
+    for (const p of projectStore.allProjects) map.set(p.id, p)
     return map
 })
-const archivedIds = computed(() => new Set(
-    projectStore.projectList.filter((p) => p.status === 'archived').map((p) => p.id)
-))
+const archivedIds = computed(() => projectStore.archivedIds)
 
 // taskMap 是 projectId → 数组；归档项目的任务不算进「我的任务」
 const allTasks = computed(() => {
@@ -98,7 +96,7 @@ onMounted(async () => {
         await userStore.restoreUserInfo()
         await Promise.all([
             memberStore.initMembers().catch(() => {}),
-            projectStore.initProjects().catch(() => {}),
+            projectStore.initProjects('all').catch(() => {}),
             taskStore.initAll().catch(() => {})
         ])
     } finally {

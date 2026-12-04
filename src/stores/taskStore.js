@@ -45,12 +45,12 @@ export const useTaskStore = defineStore('task', () => {
      *
      * 口径：只数 taskMap 中 assignee 等于当前用户、未取消（status !== 'canceled'）且未软删除的任务，
      * 并跳过归档项目的任务；判定复用 utils/my-tasks.js 的 tasksAssignedToMe，与「我的任务」页面保持一致。
-     * 来源：taskMap + userStore.userInfo + projectStore.projectList，任一变化都会重算。
+     * 来源：taskMap + userStore.userInfo + projectStore.archivedIds，任一变化都会重算。
      */
     const myPendingCount = computed(() => {
         const me = userStore.userInfo
         if (!me?.id) return 0
-        const archived = new Set((projectStore.projectList || []).filter((p) => p.status === 'archived').map((p) => p.id))
+        const archived = projectStore.archivedIds
         const tasks = []
         for (const [pid, list] of Object.entries(taskMap.value || {})) {
             if (archived.has(pid)) continue
