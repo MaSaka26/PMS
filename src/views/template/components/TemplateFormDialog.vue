@@ -1,8 +1,6 @@
-/**
- * src/views/template/components/TemplateFormDialog.vue
- * 模板表单弹窗：基础信息、字段选择与任务清单编辑器。
- */
 <script setup>
+// src/views/template/components/TemplateFormDialog.vue
+// 模板表单弹窗：基础信息、字段选择与任务清单编辑器。
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useFieldStore } from '@/stores/fieldStore'

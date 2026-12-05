@@ -1,7 +1,5 @@
-/**
- * src/mock/api/milestone.js
- * 里程碑 mock 接口（5 条）：列表/详情/增/改/删，状态由 domain 汇总。
- */
+// src/mock/api/milestone.js
+// 里程碑 mock 接口（5 条）：列表/详情/增/改/删，状态由 domain 汇总。
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
 import { canManageProject } from '@/utils/permissions'

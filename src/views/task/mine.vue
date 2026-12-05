@@ -1,8 +1,6 @@
-/**
- * src/views/task/mine.vue
- * 我的任务：默认只看指派给我且未完成的任务，按截止日期升序；已验收可通过状态筛选查看。
- */
 <script setup>
+// src/views/task/mine.vue
+// 我的任务：默认只看指派给我且未完成的任务，按截止日期升序；已验收可通过状态筛选查看。
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Aim, Search, WarningFilled } from '@element-plus/icons-vue'

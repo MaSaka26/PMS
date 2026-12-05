@@ -1,8 +1,6 @@
-/**
- * src/views/project/detail.vue
- * 项目详情总控：任务/里程碑/成员三个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
- */
 <script setup>
+// src/views/project/detail.vue
+// 项目详情总控：任务/里程碑/成员三个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'

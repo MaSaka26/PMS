@@ -1,7 +1,5 @@
-/**
- * src/stores/templateStore.js
- * 模板列表缓存与增删改、套用动作；带 initPromise 防重复拉。
- */
+// src/stores/templateStore.js
+// 模板列表缓存与增删改、套用动作；带 initPromise 防重复拉。
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {

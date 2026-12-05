@@ -1,8 +1,6 @@
-/**
- * src/views/template/index.vue
- * 模板列表页：启用/停用、编辑、套用入口。
- */
 <script setup>
+// src/views/template/index.vue
+// 模板列表页：启用/停用、编辑、套用入口。
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'

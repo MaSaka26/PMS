@@ -1,7 +1,5 @@
-/**
- * src/api/milestone.js
- * 里程碑接口：列表/详情/增删改（PUT 已在 mock 实现，界面暂无编辑入口）。
- */
+// src/api/milestone.js
+// 里程碑接口：列表/详情/增删改；编辑入口在里程碑看板的「编辑里程碑」。
 import request from './request'
 
 /**

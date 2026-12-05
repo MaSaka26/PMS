@@ -1,8 +1,6 @@
-/**
- * src/views/project/components/DetailMilestoneList.vue
- * 详情里程碑表：与任务表同款筛选 + el-table 布局，状态由子任务汇总，延期标记用统一逾期徽标。
- */
 <script setup>
+// src/views/project/components/DetailMilestoneList.vue
+// 详情里程碑表：与任务表同款筛选 + el-table 布局，状态由子任务汇总，延期标记用统一逾期徽标。
 import { computed, ref } from 'vue'
 import { Flag } from '@element-plus/icons-vue'
 import { TASK_STATUS_LABEL, TASK_STATUS_OPTIONS } from '@/constants/status'

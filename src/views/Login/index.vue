@@ -1,8 +1,6 @@
-/**
- * src/views/Login/index.vue
- * 登录页：表单校验、三个种子账号快捷填充、错误提示，登录后写 token 并跳回原目标路由。
- */
 <script setup>
+// src/views/Login/index.vue
+// 登录页：表单校验、三个种子账号快捷填充、错误提示，登录后写 token 并跳回原目标路由。
 import { ref, reactive } from 'vue'
 import { useUserStore } from '@/stores/userStore'
 import { ElMessage } from 'element-plus'

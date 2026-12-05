@@ -1,8 +1,6 @@
-/**
- * src/stores/projectStore.js
- * 项目缓存：实体统一放 projectMap，active / archived / all 各自保存 id 桶；
- * projectList 是 active 视图，allProjects / archivedProjects 供跨 scope 页面使用。
- */
+// src/stores/projectStore.js
+// 项目缓存：实体统一放 projectMap，active / archived / all 各自保存 id 桶；
+// projectList 是 active 视图，allProjects / archivedProjects 供跨 scope 页面使用。
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { createKeyedIdempotentLoader } from '@/utils/async'

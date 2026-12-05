@@ -1,8 +1,6 @@
-/**
- * src/utils/my-tasks.js
- * 「我的任务」唯一口径：指派给我（assignee = 当前用户）且未取消的任务；
- * 默认排除已验收，需要看历史时显式传 includeAccepted。
- */
+// src/utils/my-tasks.js
+// 「我的任务」唯一口径：指派给我（assignee = 当前用户）且未取消的任务；
+// 默认排除已验收，需要看历史时显式传 includeAccepted。
 // 侧栏徽标与「我的任务」页面共用同一份口径，避免两处数字不一致。
 // 归档项目的任务不算进来；取消的任务不算进来；已验收默认不算进来。
 import { getDueLevel } from '@/utils/due'

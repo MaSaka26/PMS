@@ -1,8 +1,6 @@
-/**
- * src/views/project/components/DetailHero.vue
- * 详情头部：返回、项目名/图标/描述、状态主题色与编辑/归档/另存模板等操作按钮。
- */
 <script setup>
+// src/views/project/components/DetailHero.vue
+// 详情头部：返回、项目名/图标/描述、状态主题色与编辑/归档/另存模板等操作按钮。
 import { computed } from 'vue'
 import { ArrowLeft, Collection, Edit, Flag, Pointer, RefreshLeft, SwitchButton } from '@element-plus/icons-vue'
 

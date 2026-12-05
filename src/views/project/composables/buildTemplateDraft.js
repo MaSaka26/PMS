@@ -1,7 +1,5 @@
-/**
- * src/views/project/composables/buildTemplateDraft.js
- * 把项目模板（字段+任务清单+相对日期+依赖）转成可提交的项目草稿。
- */
+// src/views/project/composables/buildTemplateDraft.js
+// 把项目模板（字段+任务清单+相对日期+依赖）转成可提交的项目草稿。
 // 把项目结构提取成「项目模板」草稿：任务按计划开始日排序并计算相对偏移
 import { todayLocal } from '@/utils/date'
 // 计算两个 YYYY-MM-DD 日期相差的天数（都按本地零点解析，避免时区误差）

@@ -1,7 +1,5 @@
-/**
- * src/views/task/composables/useTaskBoardActions.js
- * 抽离看板动作处理：认领、指派、流转、取消等，统一调用 store 与权限判断。
- */
+// src/views/task/composables/useTaskBoardActions.js
+// 抽离看板动作处理：认领、指派、流转、取消等，统一调用 store 与权限判断。
 import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useMemberStore } from '@/stores/memberStore'

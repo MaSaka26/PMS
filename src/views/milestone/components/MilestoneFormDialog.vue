@@ -1,9 +1,7 @@
-/**
- * src/views/milestone/components/MilestoneFormDialog.vue
- * 里程碑新建/编辑弹窗：标题、编号、负责人、计划日期、工期、承诺截止与描述。
- * status 不在表单里——它由子任务汇总推导，接口不允许手改。
- */
 <script setup>
+// src/views/milestone/components/MilestoneFormDialog.vue
+// 里程碑新建/编辑弹窗：标题、编号、负责人、计划日期、工期、承诺截止与描述。
+// status 不在表单里——它由子任务汇总推导，接口不允许手改。
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { todayLocal } from '@/utils/date'

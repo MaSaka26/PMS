@@ -1,7 +1,5 @@
-/**
- * src/stores/milestoneStore.js
- * 里程碑缓存（projectId 维度）与增删改，提供 refreshProject 让任务变更后重拉。
- */
+// src/stores/milestoneStore.js
+// 里程碑缓存（projectId 维度）与增删改，提供 refreshProject 让任务变更后重拉。
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { createKeyedIdempotentLoader } from '@/utils/async'

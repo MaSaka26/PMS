@@ -1,8 +1,6 @@
-/**
- * src/App.vue
- * 根组件。用 el-config-provider 下发中文语言包；onMounted 触发 memberStore.initMembers 预加载成员，失败静默。
- */
 <script setup>
+// src/App.vue
+// 根组件。用 el-config-provider 下发中文语言包；onMounted 触发 memberStore.initMembers 预加载成员，失败静默。
 import { onMounted } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { useMemberStore } from '@/stores/memberStore'

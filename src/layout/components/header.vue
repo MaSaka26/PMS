@@ -1,9 +1,7 @@
-/**
- * src/layout/components/header.vue
- * 顶栏：系统标题、侧栏折叠按钮、当前用户名下拉与退出登录；用户信息未恢复时用可选链兜底。
- */
 // Header.vue
 <script setup>
+// src/layout/components/header.vue
+// 顶栏：系统标题、侧栏折叠按钮、当前用户名下拉与退出登录；用户信息未恢复时用可选链兜底。
 import { ref, computed, inject } from 'vue'
 import { useUserStore } from '@/stores/userStore'
 import { ROLE } from '@/constants/user'

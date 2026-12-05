@@ -1,7 +1,5 @@
-/**
- * src/domain/project-status.js
- * 项目阶段自动推导：按未取消任务状态只进不退地推进 draft→planning→active→accepting→iterating；提供批量规范化入口。
- */
+// src/domain/project-status.js
+// 项目阶段自动推导：按未取消任务状态只进不退地推进 draft→planning→active→accepting→iterating；提供批量规范化入口。
 import { PROJECT_STATUS } from '@/constants/status'
 import { nowISO } from '@/utils/date'
 import { uid } from '@/utils/id'

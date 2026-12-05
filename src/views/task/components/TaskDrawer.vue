@@ -1,8 +1,6 @@
-/**
- * src/views/task/components/TaskDrawer.vue
- * 任务抽屉：详情、三段式描述、依赖信息与操作入口。
- */
 <script setup>
+// src/views/task/components/TaskDrawer.vue
+// 任务抽屉：详情、三段式描述、依赖信息与操作入口。
 import { computed, ref, watch } from 'vue'
 import { useTaskStore } from '@/stores/taskStore'
 import { useMemberStore } from '@/stores/memberStore'

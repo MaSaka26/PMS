@@ -1,7 +1,5 @@
-/**
- * src/utils/id.js
- * uid 前缀+时间戳随机 id，以及 idOf / idBeforeTail 从 mock 的 URL 里解析资源 id。
- */
+// src/utils/id.js
+// uid 前缀+时间戳随机 id，以及 idOf / idBeforeTail 从 mock 的 URL 里解析资源 id。
 // 通用 id / URL 解析工具，domain 与 mock 共用
 /**
  * 生成带前缀的临时 id。

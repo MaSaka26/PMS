@@ -1,7 +1,5 @@
-/**
- * src/api/request.js
- * 唯一 axios 实例：baseURL /api、5 秒超时；请求拦截器先 await ensureMock() 等 mock 装好再放行，并注入 Bearer token；响应拦截器按 code===200 解包。
- */
+// src/api/request.js
+// 唯一 axios 实例：baseURL /api、5 秒超时；请求拦截器先 await ensureMock() 等 mock 装好再放行，并注入 Bearer token；响应拦截器按 code===200 解包。
 import axios from "axios";
 import { ensureMock } from "./mockGate";
 import { TOKEN_KEY } from '@/constants/user'

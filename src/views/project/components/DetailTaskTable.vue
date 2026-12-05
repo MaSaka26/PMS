@@ -1,8 +1,6 @@
-/**
- * src/views/project/components/DetailTaskTable.vue
- * 详情任务表：带状态/负责人/逾期/阻塞筛选，行点击打开任务抽屉。
- */
 <script setup>
+// src/views/project/components/DetailTaskTable.vue
+// 详情任务表：带状态/负责人/逾期/阻塞筛选，行点击打开任务抽屉。
 import { computed } from 'vue'
 import { WarningFilled } from '@element-plus/icons-vue'
 import { TASK_STATUS_LABEL, TASK_STATUS_OPTIONS } from '@/constants/status'

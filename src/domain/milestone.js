@@ -1,7 +1,5 @@
-/**
- * src/domain/milestone.js
- * 里程碑纯规则：按子任务汇总里程碑状态、计算延期明细，并让项目阶段推导考虑里程碑维度。
- */
+// src/domain/milestone.js
+// 里程碑纯规则：按子任务汇总里程碑状态、计算延期明细，并让项目阶段推导考虑里程碑维度。
 import { PROJECT_STATUS } from '@/constants/status'
 import { diffDays } from '@/utils/due'
 

@@ -1,8 +1,6 @@
-/**
- * src/views/project/components/DetailMemberList.vue
- * 详情成员列表：展示角色、PM 标记与任务计数。
- */
 <script setup>
+// src/views/project/components/DetailMemberList.vue
+// 详情成员列表：展示角色、PM 标记与任务计数。
 defineProps({
     // [{ id, name, initial, isPM, count }]
     members: { type: Array, default: () => [] }

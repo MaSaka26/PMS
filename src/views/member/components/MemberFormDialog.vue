@@ -1,8 +1,6 @@
-/**
- * src/views/member/components/MemberFormDialog.vue
- * 成员新建/编辑弹窗：角色、岗位、账号与状态。
- */
 <script setup>
+// src/views/member/components/MemberFormDialog.vue
+// 成员新建/编辑弹窗：角色、岗位、账号与状态。
 import { computed, nextTick, ref, watch } from 'vue'
 import { ROLE, ROLES } from '@/constants/user'
 

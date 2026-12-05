@@ -1,8 +1,6 @@
-/**
- * src/layout/index.vue
- * 整体壳：el-header + el-sidebar + el-main；侧栏折叠时收缩宽度，路由切换动画后把内容区滚回顶部。
- */
 <script setup>
+// src/layout/index.vue
+// 整体壳：el-header + el-sidebar + el-main；侧栏折叠时收缩宽度，路由切换动画后把内容区滚回顶部。
 import { computed, ref, provide } from 'vue'
 import Header from './components/header.vue'
 import Aside from './components/aside.vue'

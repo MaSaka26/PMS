@@ -1,8 +1,6 @@
-/**
- * src/views/milestone/index.vue
- * 里程碑看板：单选一个项目（不能查看全部），横轴时间看计划工期，状态由子任务汇总，只读。
- */
 <script setup>
+// src/views/milestone/index.vue
+// 里程碑看板：单选一个项目（不能查看全部），横轴时间看计划工期，状态由子任务汇总，只读。
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'

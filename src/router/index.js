@@ -1,7 +1,5 @@
-/**
- * src/router/index.js
- * 11 条 Hash 路由与登录守卫：全部组件懒加载；未登录跳 /login，token 存在时校验 /info，白名单只放行登录页。
- */
+// src/router/index.js
+// 11 条 Hash 路由与登录守卫：全部组件懒加载；未登录跳 /login，token 存在时校验 /info，白名单只放行登录页。
 import { createRouter, createWebHashHistory } from "vue-router"
 import { TOKEN_KEY } from "@/constants/user";
 

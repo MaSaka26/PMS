@@ -1,7 +1,5 @@
-/**
- * src/utils/response.js
- * mock 统一响应包 ok / fail（code/data/msg）。
- */
+// src/utils/response.js
+// mock 统一响应包 ok / fail（code/data/msg）。
 // mock 接口统一响应包
 /**
  * 构造 mock 接口的成功响应。

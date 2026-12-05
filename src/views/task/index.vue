@@ -1,8 +1,6 @@
-/**
- * src/views/task/index.vue
- * 任务看板总控：四泳道、筛选、认领/指派/提交/验收/驳回/阻塞/取消/恢复等动作，协调抽屉与各弹窗。
- */
 <script setup>
+// src/views/task/index.vue
+// 任务看板总控：四泳道、筛选、认领/指派/提交/验收/驳回/阻塞/取消/恢复等动作，协调抽屉与各弹窗。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'

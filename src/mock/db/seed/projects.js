@@ -1,7 +1,5 @@
-/**
- * src/mock/db/seed/projects.js
- * 5 个种子项目（双十一大促、官网改版、会员体系升级、618 复盘、PMS 开发记录）及 PMS 开发记录的项目/PM/作者常量。
- */
+// src/mock/db/seed/projects.js
+// 5 个种子项目（双十一大促、官网改版、会员体系升级、618 复盘、PMS 开发记录）及 PMS 开发记录的项目/PM/作者常量。
 
 // 首次运行时写入的示例项目，避免页面一片空白
 export const seedProjects = [
