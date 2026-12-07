@@ -28,7 +28,7 @@ const props = defineProps({
     // 编辑 / 删除权限（由父组件按角色与项目关系计算）
     canEdit: { type: Boolean, default: false },
     canDelete: { type: Boolean, default: false },
-    // 从「我的任务」跳过来定位时，短暂高亮这一张
+    // 从里程碑看板跳过来定位时，短暂高亮这一张
     highlight: { type: Boolean, default: false },
     // 演示用的「谁正在看」实体键（task:xxx），空串则不显示
     // 演示用「谁正在看」：任务就是叶子实体，人头直接挂在这个 taskId 上
@@ -636,7 +636,7 @@ const onOpen = () => emit('open', props.task)
     background: linear-gradient(180deg, #fff8f9 0%, #fff 55%);
 }
 
-// 从「我的任务」定位过来：亮蓝描边 + 光晕脉冲，2.6 秒后由父组件撤掉
+// 从里程碑看板定位过来：亮蓝描边 + 光晕脉冲，2.6 秒后由父组件撤掉
 .task-card.is-located {
     border-color: #409eff;
     box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.22), 0 12px 28px -14px rgba(64, 158, 255, 0.75);

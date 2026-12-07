@@ -40,13 +40,6 @@ const router = createRouter({
           meta: { title: "里程碑看板" },
         },
 
-        // 我的任务独立成一级：跨项目，与看板不是同一层东西
-        {
-          path: "mine",
-          name: "TaskMine",
-          component: () => import("@/views/task/mine.vue"),
-          meta: { title: "我的任务" },
-        },
         // 项目详情：归档项目与普通项目共用同一路由，按项目状态判断只读
         {
           path: "project/:id",

@@ -4,11 +4,10 @@
 
 ## 这个系统做什么
 
-从立项到归档，系统围绕四件事展开：
+从立项到归档，系统围绕三件事展开：
 
 - **项目**：建项目、配成员和起止日期，阶段由任务进度自动推导，只进不退。
 - **任务**：四泳道看板，认领 → 执行 → 提交验收 → 验收，支持驳回、重开、取消、恢复和前置依赖。
-- **我的任务**：跨项目收件箱，逾期告警条 + 四张轻重缓急卡 + 归属 tab。
 - **里程碑**：按项目分组的泳道看板，状态由子任务汇总，支持延期下钻。
 
 数据层保留完整的状态变更留痕（`logEvent` / `task.events`），页面只展示推动主线所需的信息。
@@ -38,7 +37,7 @@ npm run build        # 产物在 dist/
 
 ## 页面与路由
 
-共 9 条 Hash 路由，除登录页外都在 layout 下，全部懒加载；未登录跳 login，已登录带 token 时校验 `/info`，账号失效立即退回。
+共 8 条 Hash 路由，除登录页外都在 layout 下，全部懒加载；未登录跳 login，已登录带 token 时校验 `/info`，账号失效立即退回。
 
 | 路由 | 页面 | 作用 |
 |---|---|---|
@@ -46,7 +45,6 @@ npm run build        # 产物在 dist/
 | `#/project/board` | 项目看板 | 置顶 / 普通 / 归档三泳道，增删改与关闭归档 |
 | `#/project/:id` | 项目详情 | 任务 / 里程碑 / 成员三个 tab |
 | `#/task/board` | 任务看板 | 待办 / 进行中 / 待验收 / 已验收四泳道 + 已取消区 |
-| `#/mine` | 我的任务 | 默认只看指派给我的未完成任务，已验收可通过状态筛选查看 |
 | `#/milestone/board` | 里程碑看板 | 单项目视图，横轴时间，色块长度是计划工期 |
 | `#/member` | 成员管理 | 管理员 / 项目经理 / 成员三泳道 |
 | `#/` | 重定向 | → `#/project/board` |
@@ -79,11 +77,7 @@ npm run build        # 产物在 dist/
 
 ### 逾期口径
 
-`src/utils/due.js` 是唯一口径：`diffDays` 按本地零点算；`getDueLevel` 分级为 `<0 overdue`（已逾期 N 天）/ `≤2 urgent`（今天到期或 1–2 天）/ `≤4 soon` / `else safe`；已验收、已取消、无截止日期不展示。四张缓急卡就是这套分级的映射：`overdue+urgent → 立即处理`、`soon → 计划安排`、`其余 → 有空再做`。
-
-### 我的任务
-
-`tasksAssignedToMe`（`src/utils/my-tasks.js`）默认只算指派给当前用户、未取消且未验收的任务；页面需要看历史时传 `includeAccepted: true`，已验收仍可通过状态筛选查看。逾期是其中过截止日的子集。侧栏徽标使用默认口径，不把已验收算进待办数。
+`src/utils/due.js` 是唯一口径：`diffDays` 按本地零点算；`getDueLevel` 分级为 `<0 overdue`（已逾期 N 天）/ `≤2 urgent`（今天到期或 1–2 天）/ `≤4 soon` / `else safe`；已验收、已取消、无截止日期不展示。任务卡与详情徽标都走这套分级。
 
 ### 权限
 
@@ -106,8 +100,8 @@ mock 不再静态导入：`src/api/mockGate.js` 判断 `DEV || VITE_USE_MOCK ===
 
 `npm run build` 后 `node scripts/measure-dist.mjs` 的结果：
 
-- FIRST PAINT（index.html 里 script + modulepreload + stylesheet）：**1,074,103 B raw / 303,388 B gzip**
-- 全产物 TOTAL：**1,438,417 B raw / 428,510 B gzip**
+- FIRST PAINT（index.html 里 script + modulepreload + stylesheet）：**1,073,909 B raw / 303,328 B gzip**
+- 全产物 TOTAL：**1,427,555 B raw / 424,554 B gzip**
 - 按依赖分块：`v-element` / `v-vendor` / `v-axios` / `v-mock`
 - 构建时 rolldown 会对 mockjs 内的 direct eval 报警告，这是 mockjs 自带的，不是错误
 

@@ -39,7 +39,7 @@ export const diffDays = (dueDate, today = new Date()) => {
  * 把截止日期折算成紧急度徽标（逾 / 急 / 缓 / 轻）。
  *
  * 阈值：≥5 天「轻」、3~4 天「缓」、0~2 天「急」、<0 天「逾」；
- * 逾期判定全站只认这里，页面徽标与「我的任务」统计共用同一口径。
+ * 逾期判定全站只认这里，卡片与详情徽标共用同一口径。
  *
  * @param {string} dueDate 截止日期，YYYY-MM-DD。
  * @param {string} [status] 任务/里程碑状态；accepted、canceled 视为已终结，不展示徽标。

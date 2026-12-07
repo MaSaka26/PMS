@@ -61,12 +61,6 @@ export const useProjectStore = defineStore('project', () => {
     const allProjects = computed(() => listOf('all'))
     /** 已归档项目视图（archived 桶）。 */
     const archivedProjects = computed(() => listOf('archived'))
-    /** 已加载项目中所有归档项目的 id，供「我的任务」等跨页面口径排除归档项目。 */
-    const archivedIds = computed(() => new Set(
-        Object.values(projectMap.value)
-            .filter((project) => project.status === 'archived')
-            .map((project) => project.id)
-    ))
 
     /**
      * 判断项目是否属于某个 scope。
@@ -245,7 +239,6 @@ export const useProjectStore = defineStore('project', () => {
         projectList,
         allProjects,
         archivedProjects,
-        archivedIds,
         total,
         initProjects,
         refresh,

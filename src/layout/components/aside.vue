@@ -1,18 +1,14 @@
 <script setup>
 // src/layout/components/aside.vue
-// 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/成员）与"我的任务"待办徽标，随路由高亮。
+// 侧栏：一级菜单（项目看板/里程碑/任务看板/成员），随路由高亮。
 import { computed, inject } from 'vue'
-import { useTaskStore } from '@/stores/taskStore'
-
 import { useRoute } from 'vue-router'
 import {
     Folder, User,
-    MessageBox, Location, Odometer
+    Location, Odometer
 } from '@element-plus/icons-vue'
 
-const taskStore = useTaskStore()
 const { isCollapse } = inject('layout')
-const mineCount = computed(() => taskStore.myPendingCount)
 const route = useRoute()
 
 // 看板类一级菜单统一高亮到 /xxx/board；项目详情归到项目看板
@@ -30,7 +26,6 @@ const menus = [
     { path: '/project/board', title: '项目管理', icon: Folder },
     { path: '/milestone/board', title: '里程碑管理', icon: Location },
     { path: '/task/board', title: '任务管理', icon: Odometer },
-    { path: '/mine', title: '我的任务', icon: MessageBox },
     { path: '/member', title: '成员管理', icon: User },
 ]
 </script>
@@ -44,10 +39,7 @@ const menus = [
                     <component :is="item.icon" />
                 </el-icon>
                 <template #title>
-                    <span class="mine-menu-title">
-                        <span>{{ item.title }}</span>
-                        <span v-if="item.path === '/mine' && mineCount" class="mine-menu-count">{{ mineCount > 99 ? '99+' : mineCount }}</span>
-                    </span>
+                    <span class="menu-title">{{ item.title }}</span>
                 </template>
             </el-menu-item>
         </template>
@@ -60,23 +52,10 @@ const menus = [
     border-right: none;
 }
 
-.mine-menu-title {
+.menu-title {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-}
-.mine-menu-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    font-size: 12px;
-    line-height: 1;
-    color: #fff;
-    background: #f56c6c;
-    border-radius: 9px;
 }
 
 .llline {

@@ -1,5 +1,5 @@
 // src/stores/taskStore.js
-// 任务中心：按项目/全部加载、增删改与全部流转动作；派生 myPendingCount 侧栏徽标（只看指派给我的任务），并串联成员/项目/用户 store。
+// 任务中心：按项目/全部加载、增删改与全部流转动作，并串联成员/项目/用户 store。
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { createIdempotentLoader } from '@/utils/async'
@@ -18,15 +18,13 @@ import {
 } from '@/api/task'
 import { useMemberStore } from '@/stores/memberStore'
 import { useUserStore } from '@/stores/userStore'
-import { useProjectStore } from '@/stores/projectStore'
-import { tasksAssignedToMe } from '@/utils/my-tasks'
 
 /**
  * 任务 store：按项目缓存任务、维护详情抽屉数据，并封装增删改与全部流转动作（认领 / 阻塞 / 取消 / 恢复）。
  *
  * 缓存以 projectId 分组（taskMap），不维护全局大数组；同时串联成员、项目、用户 store 供界面直接用。
  *
- * @returns {object} 含 taskMap、taskDetail、myPendingCount、查询与各类任务动作的 store。
+ * @returns {object} 含 taskMap、taskDetail、查询与各类任务动作的 store。
  */
 export const useTaskStore = defineStore('task', () => {
     // 用 projectId 做缓存 key（不搞全局大数组，按项目拉更省）
@@ -35,27 +33,6 @@ export const useTaskStore = defineStore('task', () => {
     const taskDetail = ref(null)
     const memberStore = useMemberStore()
     const userStore = useUserStore()
-    const projectStore = useProjectStore()
-
-    // 侧边栏「我的任务」徽标：与「我的任务」页面共用口径（只数指派给我、未取消的任务，排除归档项目）
-    /**
-     * 侧栏「我的任务」徽标数量。
-     *
-     * 口径：只数 taskMap 中 assignee 等于当前用户、未取消、未软删除且未验收的任务，
-     * 并跳过归档项目的任务；判定复用 utils/my-tasks.js 的 tasksAssignedToMe 默认口径。
-     * 来源：taskMap + userStore.userInfo + projectStore.archivedIds，任一变化都会重算。
-     */
-    const myPendingCount = computed(() => {
-        const me = userStore.userInfo
-        if (!me?.id) return 0
-        const archived = projectStore.archivedIds
-        const tasks = []
-        for (const [pid, list] of Object.entries(taskMap.value || {})) {
-            if (archived.has(pid)) continue
-            for (const t of list || []) tasks.push({ task: t, projectId: pid })
-        }
-        return tasksAssignedToMe(tasks, me).length
-    })
 
     // 按项目取任务（普通函数；看板的 grouped computed 会直接引用 taskMap 追踪响应式）
     /**
@@ -258,7 +235,7 @@ export const useTaskStore = defineStore('task', () => {
      * @param {string} reason 取消原因。
      * @param {string} projectId 任务所属项目 id。
      * @returns {Promise<object>} 更新后的任务。
-     * @sideEffect 通过 syncList 同步看板缓存与详情日志；取消后不再计入「我的任务」徽标。
+     * @sideEffect 通过 syncList 同步看板缓存与详情日志。
      */
     const cancelTask = async (id, reason, projectId) => {
         const updated = await cancelTaskApi(id, reason)
@@ -292,7 +269,6 @@ export const useTaskStore = defineStore('task', () => {
     return {
         taskMap,
         taskDetail,
-        myPendingCount,
         tasksOfProject,
         groupedByStatus,
         initAll,

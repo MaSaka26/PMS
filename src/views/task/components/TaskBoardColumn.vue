@@ -14,7 +14,7 @@ defineProps({
     canEditTask: { type: Function, required: true },
     canDeleteTask: { type: Function, required: true },
     depsInfoOf: { type: Function, required: true },
-    // 从「我的任务」跳过来要高亮的任务 id
+    // 从里程碑看板跳过来要高亮的任务 id
     highlightId: { type: String, default: '' },
     projectId: { type: String, default: '' }
 })
