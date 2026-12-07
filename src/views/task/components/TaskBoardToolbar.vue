@@ -1,30 +1,19 @@
 <script setup>
 // src/views/task/components/TaskBoardToolbar.vue
-// 看板工具栏：搜索、筛选与新建任务入口。
+// 看板工具栏：关键字搜索、阻塞说明与新建任务入口。
 import { computed } from 'vue'
 import { Plus, QuestionFilled, Search } from '@element-plus/icons-vue'
 
 const props = defineProps({
     keyword: { type: String, default: '' },
-    assignee: { type: String, default: 'all' },
-    onlyBlocked: { type: Boolean, default: false },
-    members: { type: Array, default: () => [] },
     canCreate: { type: Boolean, default: false },
     createDisabled: { type: Boolean, default: false }
 })
-const emit = defineEmits(['update:keyword', 'update:assignee', 'update:onlyBlocked', 'create'])
+const emit = defineEmits(['update:keyword', 'create'])
 
 const keywordValue = computed({
     get: () => props.keyword,
     set: (value) => emit('update:keyword', value)
-})
-const assigneeValue = computed({
-    get: () => props.assignee,
-    set: (value) => emit('update:assignee', value)
-})
-const onlyBlockedValue = computed({
-    get: () => props.onlyBlocked,
-    set: (value) => emit('update:onlyBlocked', value)
 })
 </script>
 
@@ -35,16 +24,6 @@ const onlyBlockedValue = computed({
                 <el-icon><Search /></el-icon>
             </template>
         </el-input>
-        <el-select v-model="assigneeValue" size="small" style="width: 170px">
-            <el-option label="全部负责人" value="all" />
-            <el-option label="待认领" value="unassigned" />
-            <el-option v-for="m in members" :key="m.id"
-                :label="m.active === false ? `${m.name}（已停用）` : m.name" :value="m.id" />
-        </el-select>
-        <el-radio-group v-model="onlyBlockedValue" size="small">
-            <el-radio-button :value="false">全部</el-radio-button>
-            <el-radio-button :value="true">仅看阻塞</el-radio-button>
-        </el-radio-group>
         <el-popover placement="bottom-end" :width="340" trigger="click">
             <template #reference>
                 <el-button text size="small" class="help-btn">

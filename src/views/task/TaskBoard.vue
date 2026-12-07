@@ -20,9 +20,7 @@ const {
     membersOfCurrentProject,
     canCreateTask,
     canReviewCurrentProject,
-    onlyBlocked,
     taskKeyword,
-    assigneeFilter,
     grouped,
     canceledTasks,
     canceledOpen,
@@ -77,9 +75,8 @@ const {
                     {{ PROJECT_STATUS_LABEL[currentProject.status] || currentProject.status }}
                 </span>
             </div>
-            <TaskBoardToolbar v-model:keyword="taskKeyword" v-model:assignee="assigneeFilter"
-                v-model:only-blocked="onlyBlocked" :members="membersOfCurrentProject"
-                :can-create="canCreateTask" :create-disabled="!currentProjectId" @create="openCreate" />
+            <TaskBoardToolbar v-model:keyword="taskKeyword" :can-create="canCreateTask"
+                :create-disabled="!currentProjectId" @create="openCreate" />
         </header>
 
         <!-- 看板 -->

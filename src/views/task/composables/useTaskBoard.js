@@ -62,16 +62,11 @@ export function useTaskBoard() {
         canReviewTask(userStore.userInfo, currentProject.value)
     )
 
-    const onlyBlocked = ref(false)
     const taskKeyword = ref('')
-    const assigneeFilter = ref('all')
 
     const matchesFilter = (task) => {
         const kw = taskKeyword.value.trim().toLowerCase()
-        if (kw && !(task.title || '').toLowerCase().includes(kw)) return false
-        if (assigneeFilter.value === 'unassigned') return !task.assignee
-        if (assigneeFilter.value !== 'all') return task.assignee === assigneeFilter.value
-        return true
+        return !kw || (task.title || '').toLowerCase().includes(kw)
     }
 
     const grouped = computed(() => {
@@ -79,8 +74,7 @@ export function useTaskBoard() {
         for (const col of COLUMN_DEFS) columns[col.status] = []
         if (!currentProjectId.value) return columns
         const list = currentTasks.value.filter(matchesFilter)
-        const filtered = onlyBlocked.value ? list.filter((t) => t.blocked) : list
-        for (const t of filtered) {
+        for (const t of list) {
             if (columns[t.status]) columns[t.status].push(t)
             else if (t.status !== 'canceled') columns.todo.push(t)
         }
@@ -93,8 +87,6 @@ export function useTaskBoard() {
 
     watch(currentProjectId, () => {
         taskKeyword.value = ''
-        assigneeFilter.value = 'all'
-        onlyBlocked.value = false
     })
     const canceledOpen = ref(false)
 
@@ -112,8 +104,6 @@ export function useTaskBoard() {
     const locateTask = async (taskId) => {
         if (!taskId) return
         taskKeyword.value = ''
-        assigneeFilter.value = 'all'
-        onlyBlocked.value = false
         if (canceledTasks.value.some((t) => t.id === taskId)) canceledOpen.value = true
         await nextTick()
         const el = document.getElementById(`task-card-${taskId}`)
@@ -260,9 +250,7 @@ export function useTaskBoard() {
         membersOfCurrentProject,
         canCreateTask,
         canReviewCurrentProject,
-        onlyBlocked,
         taskKeyword,
-        assigneeFilter,
         grouped,
         canceledTasks,
         canceledOpen,
