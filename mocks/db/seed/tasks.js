@@ -1,4 +1,4 @@
-// src/mock/db/seed/tasks.js
+// mocks/db/seed/tasks.js
 // 种子里程碑与任务：PMS 开发记录按交付物归并 13 条里程碑（保留提交 hash），另有手工待办/已取消任务与标准四段事件。
 
 let EVENT_SEQ = 0

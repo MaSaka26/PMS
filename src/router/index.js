@@ -24,19 +24,19 @@ const router = createRouter({
         {
           path: "project/board",
           name: "ProjectBoard",
-          component: () => import("@/views/project/index.vue"),
+          component: () => import("@/views/project/ProjectBoard.vue"),
           meta: { title: "项目看板" },
         },
         {
           path: "task/board",
           name: "TaskBoard",
-          component: () => import("@/views/task/index.vue"),
+          component: () => import("@/views/task/TaskBoard.vue"),
           meta: { title: "任务看板" },
         },
         {
           path: "milestone/board",
           name: "MilestoneBoard",
-          component: () => import("@/views/milestone/index.vue"),
+          component: () => import("@/views/milestone/MilestoneBoard.vue"),
           meta: { title: "里程碑看板" },
         },
 
@@ -51,7 +51,7 @@ const router = createRouter({
         {
           path: "project/:id",
           name: "ProjectDetail",
-          component: () => import("@/views/project/detail.vue"),
+          component: () => import("@/views/project/ProjectDetail.vue"),
           meta: { title: "项目详情" },
         },
         {

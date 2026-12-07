@@ -103,7 +103,7 @@ npm run build        # 产物在 dist/
 
 ## 数据存哪、什么时候重置
 
-数据存在浏览器 `localStorage` 的 `pm_mock_db`，一人一份；没有后端。`SEED_VERSION = 19`（`src/mock/db/seed/seedData.js`），种子版本号变低或同版本内容指纹不一致时整份重置，没有迁移脚本。历史数据里有 `todo` 却带负责人的任务会被自动规范成 `doing`。
+数据存在浏览器 `localStorage` 的 `pm_mock_db`，一人一份；没有后端。`SEED_VERSION = 19`（`mocks/db/seed/seedData.js`），种子版本号变低或同版本内容指纹不一致时整份重置，没有迁移脚本。历史数据里有 `todo` 却带负责人的任务会被自动规范成 `doing`。
 
 mock 不再静态导入：`src/api/mockGate.js` 判断 `DEV || VITE_USE_MOCK === "true"` 后异步加载；`src/api/request.js` 的拦截器先 `await ensureMock()` 再放行，避免 mockjs 还没装好 XHR 时请求打到真实网络。`.env.production` 里 `VITE_USE_MOCK=true` 让 GitHub Pages 演示站可用；接真实后端时改成 false 即可。
 

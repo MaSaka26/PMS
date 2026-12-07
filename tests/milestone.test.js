@@ -43,8 +43,8 @@ test('里程碑 PUT 接口忽略 body.status，状态只能由子任务推导', 
   }
   try {
     store.set('pm_token', 'token_u1_1')
-    const { db } = await import('../src/mock/db/index.js')
-    await import('../src/mock/api/milestone.js')
+    const { db } = await import('../mocks/db/index.js')
+    await import('../mocks/api/milestone.js')
     const Mock = (await import('mockjs')).default
     const key = Object.keys(Mock._mocked).find((k) => {
       const e = Mock._mocked[k]

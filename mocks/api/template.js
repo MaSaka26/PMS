@@ -1,4 +1,4 @@
-// src/mock/api/template.js
+// mocks/api/template.js
 // 模板 mock 接口（5 条）：列表/增删改/套用（按相对日期生成任务与依赖）。
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'

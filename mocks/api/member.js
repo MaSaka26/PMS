@@ -1,4 +1,4 @@
-// src/mock/api/member.js
+// mocks/api/member.js
 // 成员 mock 接口（4 条）：列表（带登录用户名）/增/改/删，含角色变更与孤儿引用检查。
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'

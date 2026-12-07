@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SEED_SIGNATURE, SEED_VERSION, shouldResetSeed } from '../src/mock/db/seed/seedData.js'
+import { SEED_SIGNATURE, SEED_VERSION, shouldResetSeed } from '../mocks/db/seed/seedData.js'
 
 // 这组测试锁住「什么时候该把本地数据整份丢掉」的策略。
 // 之前踩过的坑：两个分支都用了 SEED_VERSION = 14，判等用的是 < ，于是撞号时谁都不重置，
@@ -52,7 +52,7 @@ test('版本号相同但内容指纹不同（撞号）：重置', () => {
 })
 
 test('默认数据结构里带着当前版本的指纹', async () => {
-    const { defaultData } = await import('../src/mock/db/seed/seedData.js')
+    const { defaultData } = await import('../mocks/db/seed/seedData.js')
     assert.equal(defaultData.seedVersion, SEED_VERSION)
     assert.equal(defaultData.seedSignature, SEED_SIGNATURE)
     // 自己带出去的默认数据必须判定为「不用重置」，否则每次启动都会重写 localhstorage

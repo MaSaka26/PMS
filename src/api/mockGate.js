@@ -1,5 +1,5 @@
 // src/api/mockGate.js
-// mock 就绪门。判断 DEV 或 VITE_USE_MOCK，动态 import("./mock") 并缓存 pending，供请求拦截器排队；真实后端模式为零成本空操作。
+// mock 就绪门。判断 DEV 或 VITE_USE_MOCK，动态 import("../../mocks/index.js") 并缓存 pending，供请求拦截器排队；真实后端模式为零成本空操作。
 // 模拟数据层的加载开关与就绪门。
 //
 // 为什么需要这一层：
@@ -30,7 +30,7 @@ let pending = null
 export function ensureMock() {
   if (!ENABLED) return Promise.resolve()
   if (!pending) {
-    pending = import('@/mock/index.js').then(() => undefined)
+    pending = import('../../mocks/index.js').then(() => undefined)
   }
   return pending
 }

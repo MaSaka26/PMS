@@ -1,4 +1,4 @@
-// src/mock/services/auth.js
+// mocks/services/auth.js
 // 账号认证：从 token 解析用户 id、密码校验、停用检查、getCurrentUser；domain 的当前用户注入也在这里。
 import { db } from '../db/index.js'
 import { TOKEN_KEY } from '@/constants/user'

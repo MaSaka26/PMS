@@ -1,4 +1,4 @@
-// src/mock/api/field.js
+// mocks/api/field.js
 // 字段配置 mock 接口（5 条）：列表/增/改/删 + 整体重排，仅管理员可写。
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'

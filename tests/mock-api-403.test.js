@@ -15,11 +15,11 @@ let Mock
 let db
 before(async () => {
     // auth 与 db 都通过 import 加载，先装 localStorage 再 import
-    const dbMod = await import('../src/mock/db/index.js')
+    const dbMod = await import('../mocks/db/index.js')
     db = dbMod.db
-    await import('../src/mock/api/project.js')
-    await import('../src/mock/api/task.js')
-    await import('../src/mock/api/member.js')
+    await import('../mocks/api/project.js')
+    await import('../mocks/api/task.js')
+    await import('../mocks/api/member.js')
     Mock = (await import('mockjs')).default
 })
 

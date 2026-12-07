@@ -1,4 +1,4 @@
-// src/mock/api/user.js
+// mocks/api/user.js
 // 登录 mock 接口（2 条）：/api/login 校验账号密码发 token，/api/info 返回当前用户。
 import Mock from 'mockjs'
 import { authenticate, getCurrentUser } from '../services/auth.js'

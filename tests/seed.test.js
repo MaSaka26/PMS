@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { seedProjects } from '../src/mock/db/seed/projects.js'
-import { seedMilestones, seedTasks } from '../src/mock/db/seed/tasks.js'
+import { seedProjects } from '../mocks/db/seed/projects.js'
+import { seedMilestones, seedTasks } from '../mocks/db/seed/tasks.js'
 
 const projectMap = new Map(seedProjects.map((p) => [p.id, p]))
 

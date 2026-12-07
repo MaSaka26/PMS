@@ -1,4 +1,4 @@
-// src/mock/api/project.js
+// mocks/api/project.js
 // 项目 mock 接口（9 条）：列表/增删改/置顶/移动/关闭/撤销/详情。
 import Mock from 'mockjs'
 import { db, save } from '../db/index.js'
