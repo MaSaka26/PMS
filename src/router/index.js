@@ -55,18 +55,6 @@ const router = createRouter({
           meta: { title: "项目详情" },
         },
         {
-          path: "field",
-          name: "Field",
-          component: () => import("@/views/field/index.vue"),
-          meta: { title: "字段配置" },
-        },
-        {
-          path: "template",
-          name: "Template",
-          component: () => import("@/views/template/index.vue"),
-          meta: { title: "项目模板" },
-        },
-        {
           path: "member",
           name: "Member",
           component: () => import("@/views/member/index.vue"),

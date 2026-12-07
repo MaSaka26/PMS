@@ -1,9 +1,8 @@
 <script setup>
 // src/views/project/ProjectBoard.vue
-// 项目看板：三条泳道、项目卡、从模板创建、置顶/编辑/关闭归档，进入详情。
+// 项目看板：三条泳道、项目卡、置顶/编辑/关闭归档，进入详情。
 import Card from './components/card.vue'
 import ProjectFormDialog from './components/ProjectFormDialog.vue'
-import TemplatePickerDialog from '@/views/template/components/TemplatePickerDialog.vue'
 import { useProjectBoard } from './composables/useProjectBoard'
 
 const {
@@ -22,8 +21,8 @@ const {
     dialogVisible,
     editingProject,
     pmLockedTo,
-    templatePickerVisible,
     openDetail,
+    openCreate,
     openEdit,
     removeProject,
     closeProjectHandler,
@@ -31,8 +30,6 @@ const {
     moveHandler,
     handlePageChange,
     handleSearch,
-    handleCreateCommand,
-    handleTemplateApplied,
     submitProject,
     reopenHandler
 } = useProjectBoard()
@@ -52,18 +49,9 @@ const {
                     @keyup.enter="handleSearch" />
                 <el-button type="primary" @click="handleSearch">查询</el-button>
             </div>
-            <el-dropdown v-if="canCreate" trigger="click" @command="handleCreateCommand">
-                <el-button type="primary">
-                    <el-icon style="margin-right: 4px"><Plus /></el-icon>新建项目
-                    <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-                </el-button>
-                <template #dropdown>
-                    <el-dropdown-menu>
-                        <el-dropdown-item command="blank">新建空白项目</el-dropdown-item>
-                        <el-dropdown-item command="template">从模板创建</el-dropdown-item>
-                    </el-dropdown-menu>
-                </template>
-            </el-dropdown>
+            <el-button v-if="canCreate" type="primary" @click="openCreate">
+                <el-icon style="margin-right: 4px"><Plus /></el-icon>新建项目
+            </el-button>
         </div>
         <el-divider />
         <!-- 置顶泳道：横向排列，不参与普通项目分页 -->
@@ -136,7 +124,6 @@ const {
         </section>
         <ProjectFormDialog v-model="dialogVisible" :project="editingProject" :pm-locked-to="pmLockedTo"
             @submit="submitProject" />
-        <TemplatePickerDialog v-model="templatePickerVisible" @applied="handleTemplateApplied" />
         </div>
     </template>
   </div>

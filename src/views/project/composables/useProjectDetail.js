@@ -9,17 +9,14 @@ import {
     reopenProject,
     updateProject
 } from '@/api/project'
-import { useFieldStore } from '@/stores/fieldStore'
 import { useTaskStore } from '@/stores/taskStore'
 import { useMilestoneStore } from '@/stores/milestoneStore'
 import { useMemberStore } from '@/stores/memberStore'
-import { useTemplateStore } from '@/stores/templateStore'
 import { useUserStore } from '@/stores/userStore'
 import { PROJECT_STATUS_LABEL } from '@/constants/status'
 import { canManageProject } from '@/utils/permissions'
 import { todayLocal } from '@/utils/date'
 import { ROLE } from '@/constants/user'
-import { buildTemplateDraft } from './buildTemplateDraft'
 
 /**
  * 项目详情页的全部状态与动作。
@@ -33,8 +30,6 @@ export function useProjectDetail() {
     const milestoneStore = useMilestoneStore()
     const memberStore = useMemberStore()
     const userStore = useUserStore()
-    const fieldStore = useFieldStore()
-    const templateStore = useTemplateStore()
 
     const projectId = computed(() => String(route.params.id || ''))
     const project = ref(null)
@@ -50,19 +45,6 @@ export function useProjectDetail() {
 
     const drawerVisible = ref(false)
     const drawerTaskId = ref('')
-
-    const projectExtraRows = computed(() => {
-        const extra = project.value?.extra || {}
-        return fieldStore.fieldList
-            .filter((f) => f.targetType === 'project')
-            .filter((f) => extra[f.id] !== undefined && extra[f.id] !== '')
-            .map((f) => ({
-                id: f.id,
-                label: f.label,
-                enabled: f.enabled,
-                value: Array.isArray(extra[f.id]) ? extra[f.id].join('、') : String(extra[f.id])
-            }))
-    })
 
     const isArchived = computed(() => project.value?.status === 'archived')
     const canManage = computed(() => canManageProject(userStore.userInfo, project.value))
@@ -141,7 +123,6 @@ export function useProjectDetail() {
 
     onMounted(async () => {
         memberStore.initMembers()
-        fieldStore.initFields().catch(() => {})
         await userStore.restoreUserInfo()
         await reloadAll()
     })
@@ -180,35 +161,6 @@ export function useProjectDetail() {
             await reloadAll()
         } catch (error) {
             ElMessage.error(error.message || '保存失败')
-        }
-    }
-
-    const templateFormVisible = ref(false)
-    const templateDraft = ref(null)
-
-    const openSaveAsTemplate = () => {
-        if (!project.value) return
-        const draft = buildTemplateDraft({
-            project: project.value,
-            tasks: tasks.value,
-            enabledProjectFields: fieldStore.enabledProjectFields
-        })
-        if (!draft) {
-            ElMessage.warning('项目还没有任务，无法生成模板')
-            return
-        }
-        templateDraft.value = draft
-        templateFormVisible.value = true
-    }
-
-    const submitTemplateDraft = async (payload) => {
-        try {
-            await templateStore.createTemplate(payload)
-            ElMessage.success('模板已创建，可在「项目模板」中查看')
-            templateFormVisible.value = false
-            templateDraft.value = null
-        } catch (error) {
-            ElMessage.error(error.message || '模板创建失败')
         }
     }
 
@@ -281,7 +233,6 @@ export function useProjectDetail() {
         onlyOverdue,
         drawerVisible,
         drawerTaskId,
-        projectExtraRows,
         isArchived,
         canManage,
         memberName,
@@ -299,10 +250,6 @@ export function useProjectDetail() {
         editVisible,
         openEditProject,
         submitProjectEdit,
-        templateFormVisible,
-        templateDraft,
-        openSaveAsTemplate,
-        submitTemplateDraft,
         openTask,
         closeHandler,
         reopenHandler

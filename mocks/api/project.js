@@ -139,8 +139,6 @@ Mock.mock('/api/projects', 'post', (options) => {
     // 置顶：置顶项目进入独立泳道，不再出现在普通项目泳道
     pinned: false,
     members: [...new Set([body.PM, ...(body.members || [])])].filter(Boolean),
-    // 项目自定义字段值：{ [fieldId]: value }
-    extra: body.extra && typeof body.extra === 'object' ? { ...body.extra } : {},
   }
   db.projects.unshift(project)
   save()
@@ -256,9 +254,6 @@ Mock.mock(/\/api\/projects\/\w+$/, 'put', (options) => {
     ...body,
     id,
     members: nextMembers,
-    extra: body.extra !== undefined
-      ? (body.extra && typeof body.extra === 'object' ? { ...body.extra } : {})
-      : (db.projects[index].extra || {}),
   }
   // 换负责人单独留一条事件：这条信息比「编辑了项目」重要得多，
   // 交接给谁、什么时候交接的，之后要能查。

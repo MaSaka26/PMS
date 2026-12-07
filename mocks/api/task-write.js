@@ -80,7 +80,6 @@ Mock.mock('/api/tasks', 'post', (options) => {
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: body.extra && typeof body.extra === 'object' ? { ...body.extra } : {},
         events: []
     }
     db.tasks.unshift(task)
@@ -210,9 +209,6 @@ Mock.mock(/\/api\/tasks\/[\w-]+$/, 'put', (options) => {
     delete patch.forceStart
     if (body.dependsOn !== undefined) {
         patch.dependsOn = [...new Set((body.dependsOn || []).filter(Boolean))]
-    }
-    if (body.extra !== undefined) {
-        patch.extra = body.extra && typeof body.extra === 'object' ? { ...body.extra } : {}
     }
     if (statusChanged) {
         patch.status = nextStatus

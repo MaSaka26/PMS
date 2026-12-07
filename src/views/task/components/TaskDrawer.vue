@@ -4,7 +4,6 @@
 import { computed, ref, watch } from 'vue'
 import { useTaskStore } from '@/stores/taskStore'
 import { useMemberStore } from '@/stores/memberStore'
-import { useFieldStore } from '@/stores/fieldStore'
 import { TASK_STATUS_LABEL } from '@/constants/status'
 import { Calendar, Clock, Link, User, WarningFilled, Flag } from '@element-plus/icons-vue'
 import DueBadge from '@/components/DueBadge.vue'
@@ -23,7 +22,6 @@ const visible = computed({
 
 const taskStore = useTaskStore()
 const memberStore = useMemberStore()
-const fieldStore = useFieldStore()
 const milestoneStore = useMilestoneStore()
 
 const loading = ref(false)
@@ -53,35 +51,6 @@ const depList = computed(() => {
     })
 })
 
-/**
- * 把自定义字段值转成可展示的文本：空值显示「—」，数组用顿号连接。
- *
- * @param {*} value 字段原始值，可能是字符串 / 数字 / 数组 / 空。
- * @returns {string} 直接渲染的展示文本。
- */
-const formatExtra = (value) => {
-    if (value === undefined || value === null || value === '') return '—'
-    if (Array.isArray(value)) return value.length ? value.join('、') : '—'
-    return String(value)
-}
-
-/**
- * 组装要展示的扩展信息行：已填写的字段都展示，
- * 停用字段若曾有值也保留展示并标记「已停用」。
- */
-const extraRows = computed(() => {
-    const extra = detail.value?.extra || {}
-    return fieldStore.fieldList
-        .filter((f) => f.targetType === 'task')
-        .filter((f) => extra[f.id] !== undefined && extra[f.id] !== '')
-        .map((f) => ({
-            id: f.id,
-            label: f.label,
-            enabled: f.enabled,
-            value: formatExtra(extra[f.id])
-        }))
-})
-
 const statusTone = computed(() => {
     const map = {
         todo: 'is-todo',
@@ -94,20 +63,17 @@ const statusTone = computed(() => {
 })
 
 /**
- * 拉取当前任务详情，并顺带初始化自定义字段配置。
+ * 拉取当前任务详情。
  *
- * 打开抽屉或切换到另一条任务时调用；字段初始化失败不影响详情展示。
+ * 打开抽屉或切换到另一条任务时调用。
  *
- * @sideEffect 请求任务详情与字段列表，字段失败被静默忽略。
+ * @sideEffect 请求任务详情并改写抽屉的 loading 状态。
  */
 const load = async () => {
     if (!props.taskId) return
     loading.value = true
     try {
-        await Promise.all([
-            taskStore.fetchTaskDetail(props.taskId),
-            fieldStore.initFields().catch(() => {})
-        ])
+        await taskStore.fetchTaskDetail(props.taskId)
     } finally {
         loading.value = false
     }
@@ -190,20 +156,6 @@ watch(
                             <div class="info-item">
                                 <span class="label"><el-icon><Clock /></el-icon>创建时间</span>
                                 <span class="value">{{ detail.createdAt || '—' }}（{{ detail.createdBy ? memberName(detail.createdBy) : '未知' }}）</span>
-                            </div>
-                        </div>
-
-                        <!-- 自定义字段 -->
-                        <div v-if="extraRows.length" class="extra-block">
-                            <div class="extra-title">扩展信息</div>
-                            <div class="extra-list">
-                                <div v-for="row in extraRows" :key="row.id" class="extra-item">
-                                    <span class="extra-label">
-                                        {{ row.label }}
-                                        <span v-if="!row.enabled" class="extra-off">已停用</span>
-                                    </span>
-                                    <span class="extra-value">{{ row.value }}</span>
-                                </div>
                             </div>
                         </div>
                     </template>
@@ -355,55 +307,6 @@ watch(
             background: #f0fdf4;
             border-color: #bbf7d0;
         }
-    }
-}
-
-// 自定义字段
-.extra-block {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px dashed #eceff4;
-
-    .extra-title {
-        margin-bottom: 10px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #6b7280;
-    }
-
-    .extra-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .extra-item {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
-        font-size: 13px;
-    }
-
-    .extra-label {
-        flex-shrink: 0;
-        color: #9ca3af;
-    }
-
-    .extra-off {
-        margin-left: 4px;
-        padding: 0 4px;
-        font-size: 10px;
-        color: #9ca3af;
-        background: #f3f4f6;
-        border-radius: 4px;
-    }
-
-    .extra-value {
-        color: #1f2430;
-        text-align: right;
-        white-space: pre-wrap;
-        word-break: break-word;
     }
 }
 

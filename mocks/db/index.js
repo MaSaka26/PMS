@@ -15,7 +15,7 @@ let storageFailed = false
  * 写盘失败不能静默——localStorage 配额已满、浏览器隐私模式禁用存储、或序列化异常时，
  * 用户会看到「保存成功」但刷新后数据全丢，所以这里必须提示一次。
  *
- * @param {object} data 完整的数据库快照（projects / tasks / milestones / fields / templates / members / users）。
+ * @param {object} data 完整的数据库快照（projects / tasks / milestones / members / users）。
  * @returns {boolean} 写入成功返回 true；失败返回 false，并已经向用户弹出错误提示。
  * @sideEffect 写入 localStorage[STORAGE_KEY]；失败时调用 ElMessage.error 与 console.error。
  * @note storageFailed 用来防止连续写盘失败时重复弹窗，只在第一次失败时提示。

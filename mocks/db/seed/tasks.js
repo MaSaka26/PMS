@@ -18,10 +18,10 @@ const mkEvent = (taskId, projectId, type, by, at, extra = {}) => ({
 // commitHash / 交付 / 判据都从原 desc 平移，信息不丢。
 export const seedMilestones = [
     { id: 'ms_m0', projectId: 'project_seed_5', code: 'M0', title: 'M0 项目骨架', desc: '交付：仓库初始化、包管理与脚手架配置\n判据：本地能启动一个空壳应用', status: 'accepted', owner: 'u5', startDate: '2026-11-18', duration: 1, dueDate: '2026-11-18', commitment: { dueDate: '2026-11-18', confirmedAt: '2026-11-18T10:00:00.000Z' }, commitHashes: ['6aff5d9'] },
-    { id: 'ms_m1', projectId: 'project_seed_5', code: 'M1', title: 'M1 MVP 可运行', desc: '交付：Mock 数据层 + 权限 + 状态管理 + 项目/任务/成员/字段/模板五大页面 + 单测与 CI\n判据：四泳道看板能走完 认领→提交→验收，npm test 与 npm run build 均通过', status: 'accepted', owner: 'u5', startDate: '2026-11-20', duration: 4, dueDate: '2026-11-20', commitment: { dueDate: '2026-11-23', confirmedAt: '2026-11-20T10:00:00.000Z' }, commitHashes: ['e0b41fe', '2e977ff', '6357501', '55dd072'] },
+    { id: 'ms_m1', projectId: 'project_seed_5', code: 'M1', title: 'M1 MVP 可运行', desc: '交付：Mock 数据层 + 权限 + 状态管理 + 项目/任务/成员三大页面 + 单测与 CI\n判据：四泳道看板能走完 认领→提交→验收，npm test 与 npm run build 均通过', status: 'accepted', owner: 'u5', startDate: '2026-11-20', duration: 4, dueDate: '2026-11-20', commitment: { dueDate: '2026-11-23', confirmedAt: '2026-11-20T10:00:00.000Z' }, commitHashes: ['e0b41fe', '2e977ff', '6357501', '55dd072'] },
     { id: 'ms_m2', projectId: 'project_seed_5', code: 'M2', title: 'M2 GitHub Pages 上线', desc: '交付：GitHub Pages 部署配置与本地验证文档\n判据：线上地址可访问', status: 'accepted', owner: 'u5', startDate: '2026-11-20', duration: 2, dueDate: '2026-11-20', commitment: { dueDate: '2026-11-21', confirmedAt: '2026-11-20T10:00:00.000Z' }, commitHashes: ['ac27d66', '968bc64'] },
     { id: 'ms_m3', projectId: 'project_seed_5', code: 'M3', title: 'M3 自举演示数据', desc: '交付：Agent 成员、git log 生成开发记录、真实待办与已取消事项\n判据：开发记录可按提交追溯', status: 'accepted', owner: 'u5', startDate: '2026-11-21', duration: 3, dueDate: '2026-11-21', commitment: { dueDate: '2026-11-23', confirmedAt: '2026-11-21T10:00:00.000Z' }, commitHashes: ['e6f1c0c', 'ede9e2e', '67c017f'] },
-    { id: 'ms_m4', projectId: 'project_seed_5', code: 'M4', title: 'M4 组件化重构', desc: '交付：项目详情/任务看板/模板 Draft 拆分，mock 分层\n判据：页面行为不变', status: 'accepted', owner: 'u5', startDate: '2026-11-21', duration: 7, dueDate: '2026-11-21', commitment: { dueDate: '2026-11-27', confirmedAt: '2026-11-21T10:00:00.000Z' }, commitHashes: ['2e663ae', 'cdb8a85', 'a326b28', '0d443c3', '6803060', '3746b21', '79d5beb'] },
+    { id: 'ms_m4', projectId: 'project_seed_5', code: 'M4', title: 'M4 组件化重构', desc: '交付：项目详情/任务看板拆分，mock 分层\n判据：页面行为不变', status: 'accepted', owner: 'u5', startDate: '2026-11-21', duration: 7, dueDate: '2026-11-21', commitment: { dueDate: '2026-11-27', confirmedAt: '2026-11-21T10:00:00.000Z' }, commitHashes: ['2e663ae', 'cdb8a85', 'a326b28', '0d443c3', '6803060', '3746b21', '79d5beb'] },
     { id: 'ms_m5', projectId: 'project_seed_5', code: 'M5', title: 'M5 交互与视觉打磨', desc: '交付：置顶泳道、卡片 2×3 操作区、流程页与状态配色、优先级标签与逾期徽标\n判据：不点进详情也能看出优先级、逾期与归属', status: 'accepted', owner: 'u5', startDate: '2026-11-21', duration: 6, dueDate: '2026-11-21', commitment: { dueDate: '2026-11-26', confirmedAt: '2026-11-21T10:00:00.000Z' }, commitHashes: ['0747a23', '7e8adf0', '73ba9ba', 'eb40260', '8731350', 'cdb5676', '5787102'] },
 
     // 其余四个种子项目也有自己的里程碑：每个里程碑下面挂现有任务，
@@ -56,7 +56,6 @@ const backlogTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_manual_1', 'project_seed_5', 'created', 'u2', '2026-11-21T05:00:00.000Z', {
                 to: 'todo',
@@ -82,7 +81,6 @@ const backlogTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_manual_2', 'project_seed_5', 'created', 'u2', '2026-11-21T05:10:00.000Z', {
                 to: 'todo',
@@ -107,10 +105,9 @@ const backlogTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        canceledReason: '使用频率低、维护成本高，聚焦任务看板与项目模板',
+        canceledReason: '使用频率低、维护成本高，聚焦任务看板与里程碑汇总',
         canceledAt: '2026-11-19T03:00:00.000Z',
         canceledBy: 'u1',
-        extra: {},
         events: [
             mkEvent('task_manual_3', 'project_seed_5', 'created', 'u2', '2026-11-19T01:00:00.000Z', {
                 to: 'todo',
@@ -118,7 +115,7 @@ const backlogTasks = [
             mkEvent('task_manual_3', 'project_seed_5', 'canceled', 'u1', '2026-11-19T03:00:00.000Z', {
                 from: 'todo',
                 to: 'canceled',
-                reason: '使用频率低、维护成本高，聚焦任务看板与项目模板',
+                reason: '使用频率低、维护成本高，聚焦任务看板与里程碑汇总',
             }),
         ],
     },
@@ -143,7 +140,6 @@ const backlogTasks = [
         canceledReason: '偏专业项目管理场景，日常使用频率低',
         canceledAt: '2026-11-19T03:05:00.000Z',
         canceledBy: 'u1',
-        extra: {},
         events: [
             mkEvent('task_manual_4', 'project_seed_5', 'created', 'u2', '2026-11-19T01:05:00.000Z', {
                 to: 'todo',
@@ -178,7 +174,6 @@ export const seedTasks = [
         blockedAt: '2026-11-18T06:00:00.000Z',
         blockedBy: 'u3',
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_1', 'project_seed_1', 'created', 'u2', '2026-11-18T01:00:00.000Z', {
                 to: 'todo',
@@ -211,7 +206,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_2', 'project_seed_1', 'created', 'u2', '2026-11-18T01:05:00.000Z', {
                 to: 'todo',
@@ -237,7 +231,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_3', 'project_seed_1', 'created', 'u2', '2026-11-18T01:10:00.000Z', {
                 to: 'todo',
@@ -264,7 +257,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_4', 'project_seed_2', 'created', 'u2', '2026-11-12T02:00:00.000Z', {
                 to: 'todo',
@@ -299,7 +291,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_5', 'project_seed_3', 'created', 'u1', '2026-11-13T01:00:00.000Z', {
                 to: 'todo',
@@ -334,7 +325,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_6', 'project_seed_4', 'created', 'u2', '2026-09-15T01:00:00.000Z', {
                 to: 'todo',
@@ -375,7 +365,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_7', 'project_seed_1', 'created', 'u1', '2026-11-18T01:20:00.000Z', {
                 to: 'todo',
@@ -405,7 +394,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_8', 'project_seed_2', 'created', 'u2', '2026-11-12T03:00:00.000Z', {
                 to: 'todo',
@@ -435,7 +423,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_9', 'project_seed_1', 'created', 'u2', '2026-11-17T01:00:00.000Z', {
                 to: 'todo',
@@ -469,7 +456,6 @@ export const seedTasks = [
         blockedAt: null,
         blockedBy: null,
         deletedAt: null,
-        extra: {},
         events: [
             mkEvent('task_seed_10', 'project_seed_2', 'created', 'u2', '2026-11-15T01:00:00.000Z', {
                 to: 'todo',

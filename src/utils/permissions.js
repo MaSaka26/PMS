@@ -105,14 +105,6 @@ export const canOperateTask = (user, project, task) =>
 export const canCancelTask = (user, project, task) =>
     canManageProject(user, project) || task?.createdBy === user?.id
 
-// 字段配置只有管理员可以修改
-/** 字段配置维护权限：仅管理员。 */
-export const canManageFields = (user) => isAdmin(user)
-
-// 模板由管理员 / 项目经理维护和使用
-/** 模板维护权限：管理员或项目经理。 */
-export const canManageTemplates = (user) => isManager(user)
-
 // ——— 成员管理 ———
 // 新增成员：管理员 / 项目经理
 /** 新增成员权限：管理员或项目经理。 */

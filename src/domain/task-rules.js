@@ -239,11 +239,5 @@ export const diffChanges = (oldTask, body) => {
     if (body.desc !== undefined && body.desc !== oldTask.desc) {
         changes.push({ field: 'desc', label: '描述', textOnly: true })
     }
-    if (
-        body.extra !== undefined &&
-        JSON.stringify(body.extra || {}) !== JSON.stringify(oldTask.extra || {})
-    ) {
-        changes.push({ field: 'extra', label: '扩展信息', textOnly: true })
-    }
     return changes
 }

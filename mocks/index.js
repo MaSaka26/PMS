@@ -1,14 +1,12 @@
 // mocks/index.js
-// mock 总入口：import mockjs，注册 7 个业务 api 模块与 /api/ping，由 mockGate 动态加载。
+// mock 总入口：import mockjs，注册 5 个业务 api 模块与 /api/ping，由 mockGate 动态加载。
 import Mock from 'mockjs'
 
 // 各业务模块的 mock 在这里注册，src/api/mockGate.js 负责动态加载本文件
 import './api/member'
 import './api/milestone'
-import './api/field'
 import './api/project'
 import './api/task'
-import './api/template'
 import './api/user'
 
 // 一个最小接口，验证 Mock 生效

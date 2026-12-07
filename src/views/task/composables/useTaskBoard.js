@@ -3,7 +3,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useFieldStore } from '@/stores/fieldStore'
 import { useMemberStore } from '@/stores/memberStore'
 import { useProjectStore } from '@/stores/projectStore'
 import { useTaskStore } from '@/stores/taskStore'
@@ -37,7 +36,6 @@ export function useTaskBoard() {
     const taskStore = useTaskStore()
     const milestoneStore = useMilestoneStore()
     const userStore = useUserStore()
-    const fieldStore = useFieldStore()
     const route = useRoute()
 
     const loading = ref(true)
@@ -229,7 +227,6 @@ export function useTaskBoard() {
             await userStore.restoreUserInfo()
             await Promise.all([
                 memberStore.initMembers().catch(() => {}),
-                fieldStore.initFields().catch(() => {}),
                 fetchProjects(),
                 taskStore.initAll(),
                 milestoneStore.milestoneList()

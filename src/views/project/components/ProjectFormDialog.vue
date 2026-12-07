@@ -1,9 +1,8 @@
 <script setup>
 // src/views/project/components/ProjectFormDialog.vue
-// 项目新建/编辑弹窗：字段配置驱动的动态表单，负责人与成员选择。
+// 项目新建/编辑弹窗：负责人、成员、日期与图标选择。
 import { computed, nextTick, ref, watch } from 'vue'
 import * as ElementPlusIcons from '@element-plus/icons-vue'
-import { useFieldStore } from '@/stores/fieldStore'
 import { useMemberStore } from '@/stores/memberStore'
 import { PRIORITY, PRIORITY_ORDER } from '@/constants/status'
 
@@ -25,7 +24,6 @@ const isEdit = computed(() => !!props.project)
 const dialogTitle = computed(() => (isEdit.value ? '编辑项目' : '新增项目'))
 
 const memberStore = useMemberStore()
-const fieldStore = useFieldStore()
 
 const formRef = ref(null)
 
@@ -45,9 +43,7 @@ const emptyForm = () => ({
     // 项目计划周期（任务计划开始/截止必须落在该区间内）
     startDate: '',
     endDate: '',
-    members: [],
-    // 项目自定义字段值：{ [fieldId]: value }
-    extra: {}
+    members: []
 })
 const form = ref(emptyForm())
 
@@ -61,14 +57,6 @@ const today = () => {
     const pad = (n) => String(n).padStart(2, '0')
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
-
-// 由模板生成的项目会带 fieldIds：只展示模板勾选的字段；手建项目（无 fieldIds）展示全部
-const visibleProjectFields = computed(() => {
-    const ids = props.project?.fieldIds
-    const all = fieldStore.enabledProjectFields
-    if (!Array.isArray(ids)) return all
-    return all.filter((f) => ids.includes(f.id))
-})
 
 /**
  * 把项目对象回填到表单；传 null 表示新增。
@@ -96,8 +84,7 @@ const fillForm = (project) => {
         createdAt: project.createdAt || '',
         startDate: project.startDate || '',
         endDate: project.endDate || '',
-        members: [...(project.members || [])],
-        extra: { ...(project.extra || {}) }
+        members: [...(project.members || [])]
     }
     if (props.pmLockedTo) {
         form.value.PM = props.pmLockedTo
@@ -112,7 +99,6 @@ watch(
     ([open]) => {
         if (!open) return
         fillForm(props.project)
-        fieldStore.initFields().catch(() => {})
         nextTick(() => formRef.value?.clearValidate())
     }
 )
@@ -167,23 +153,6 @@ const rules = {
 const disableProjectEnd = (time) => {
     if (!form.value.startDate) return false
     return time.getTime() < new Date(`${form.value.startDate}T00:00:00`).getTime()
-}
-
-/**
- * 为项目自定义字段生成校验规则：只有「必填」字段才返回规则。
- *
- * @param {object} field 字段配置，含 required / type / label。
- * @returns {Array} Element Plus 表单规则数组。
- */
-const projectFieldRules = (field) => {
-    if (!field.required) return []
-    return [
-        {
-            required: true,
-            message: `请填写${field.label}`,
-            trigger: field.type === 'text' || field.type === 'textarea' ? 'blur' : 'change'
-        }
-    ]
 }
 
 /** 关闭弹窗，不做提交。 */
@@ -278,26 +247,6 @@ const handleConfirm = async () => {
                         :value="member.id" :disabled="member.active === false" />
                 </el-select>
             </el-form-item>
-
-            <!-- 项目自定义字段：由「字段配置」页动态生成 -->
-            <template v-if="visibleProjectFields.length">
-                <el-divider content-position="left">扩展信息</el-divider>
-                <el-form-item v-for="f in visibleProjectFields" :key="f.id" :label="f.label"
-                    :prop="`extra.${f.id}`" :rules="projectFieldRules(f)">
-                    <el-input v-if="f.type === 'text'" v-model="form.extra[f.id]"
-                        :placeholder="f.description || '请输入'" />
-                    <el-input v-else-if="f.type === 'textarea'" v-model="form.extra[f.id]" type="textarea" :rows="2"
-                        :placeholder="f.description || '请输入'" />
-                    <el-input-number v-else-if="f.type === 'number'" v-model="form.extra[f.id]" :controls="false"
-                        :placeholder="f.description || '请输入数字'" style="width: 240px" />
-                    <el-date-picker v-else-if="f.type === 'date'" v-model="form.extra[f.id]" type="date"
-                        value-format="YYYY-MM-DD" :placeholder="f.description || '选择日期'" style="width: 240px" />
-                    <el-select v-else-if="f.type === 'select'" v-model="form.extra[f.id]" clearable
-                        :placeholder="f.description || '请选择'" style="width: 240px">
-                        <el-option v-for="opt in f.options" :key="opt" :label="opt" :value="opt" />
-                    </el-select>
-                </el-form-item>
-            </template>
         </el-form>
         <template #footer>
             <el-button @click="handleCancel">取消</el-button>

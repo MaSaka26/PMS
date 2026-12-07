@@ -4,13 +4,12 @@
 
 ## 这个系统做什么
 
-从立项到归档，系统围绕五件事展开：
+从立项到归档，系统围绕四件事展开：
 
 - **项目**：建项目、配成员和起止日期，阶段由任务进度自动推导，只进不退。
 - **任务**：四泳道看板，认领 → 执行 → 提交验收 → 验收，支持驳回、重开、取消、恢复和前置依赖。
 - **我的任务**：跨项目收件箱，逾期告警条 + 四张轻重缓急卡 + 归属 tab。
 - **里程碑**：按项目分组的泳道看板，状态由子任务汇总，支持延期下钻。
-- **配置**：自定义字段和项目模板，需求变化改配置不改代码。
 
 数据层保留完整的状态变更留痕（`logEvent` / `task.events`），页面只展示推动主线所需的信息。
 
@@ -31,7 +30,7 @@
 cd PMS
 npm install
 npm run dev          # 打开终端提示的地址，默认 http://localhost:5173
-npm test             # 45 条纯函数测试
+npm test             # 43 条纯函数测试
 npm run build        # 产物在 dist/
 ```
 
@@ -39,7 +38,7 @@ npm run build        # 产物在 dist/
 
 ## 页面与路由
 
-共 11 条 Hash 路由，除登录页外都在 layout 下，全部懒加载；未登录跳 login，已登录带 token 时校验 `/info`，账号失效立即退回。
+共 9 条 Hash 路由，除登录页外都在 layout 下，全部懒加载；未登录跳 login，已登录带 token 时校验 `/info`，账号失效立即退回。
 
 | 路由 | 页面 | 作用 |
 |---|---|---|
@@ -49,8 +48,6 @@ npm run build        # 产物在 dist/
 | `#/task/board` | 任务看板 | 待办 / 进行中 / 待验收 / 已验收四泳道 + 已取消区 |
 | `#/mine` | 我的任务 | 默认只看指派给我的未完成任务，已验收可通过状态筛选查看 |
 | `#/milestone/board` | 里程碑看板 | 单项目视图，横轴时间，色块长度是计划工期 |
-| `#/field` | 字段配置 | 任务 / 项目两套命名空间，5 种类型 |
-| `#/template` | 项目模板 | 字段 + 任务清单 + 相对日期 + 依赖 |
 | `#/member` | 成员管理 | 管理员 / 项目经理 / 成员三泳道 |
 | `#/` | 重定向 | → `#/project/board` |
 | 其他 | 兜底 | → `#/login` |
@@ -90,16 +87,14 @@ npm run build        # 产物在 dist/
 
 ### 权限
 
-全局角色只有三种：admin / pm / member（agent 账号角色是 member）。`role` 是全局身份，PM 是项目内授权：`canManageProject` 只认 `project.PM`，不认 role 字符串。字段配置仅管理员；模板管理员和项目经理可维护；成员账号、角色、启停、删除仅管理员；验收 / 驳回 / 重开项目负责人或管理员；认领 / 提交 / 阻塞负责人本人或管理者。页面与 mock 接口共用 `src/utils/permissions.js`。
+全局角色只有三种：admin / pm / member（agent 账号角色是 member）。`role` 是全局身份，PM 是项目内授权：`canManageProject` 只认 `project.PM`，不认 role 字符串。成员账号、角色、启停、删除仅管理员；验收 / 驳回 / 重开项目负责人或管理员；认领 / 提交 / 阻塞负责人本人或管理者。页面与 mock 接口共用 `src/utils/permissions.js`。
 
 ## 数据模型（概要）
 
-- **project**：id / title / type / icon / desc / priority / PM / members / startDate / endDate / status / closedAt / events / extra（自定义字段）
-- **task**：id / projectId / milestoneId / title / desc / priority / status / assignee / createdBy / createdAt / plannedStart / dueDate / dependsOn[] / blocked / events[] / extra
+- **project**：id / title / type / icon / desc / priority / PM / members / startDate / endDate / status / closedAt / events
+- **task**：id / projectId / milestoneId / title / desc / priority / status / assignee / createdBy / createdAt / plannedStart / dueDate / dependsOn[] / blocked / events[]
 - **milestone**：id / projectId / code / title / desc / status（只读推导）/ owner / startDate / duration / dueDate / commitment / commitHashes[]
 - **member / user**：id / name / role / position / active；user 另有 username / password（明文，演示用）
-- **field**：id / targetType（task|project）/ label / type（text|textarea|number|date|select）/ required / options / enabled / order
-- **template**：字段快照 + 任务清单 + 相对日期 + 模板内依赖
 
 ## 数据存哪、什么时候重置
 
@@ -111,8 +106,8 @@ mock 不再静态导入：`src/api/mockGate.js` 判断 `DEV || VITE_USE_MOCK ===
 
 `npm run build` 后 `node scripts/measure-dist.mjs` 的结果：
 
-- FIRST PAINT（index.html 里 script + modulepreload + stylesheet）：**1,074,576 B raw / 303,597 B gzip**
-- 全产物 TOTAL：**1,501,916 B raw / 450,212 B gzip**
+- FIRST PAINT（index.html 里 script + modulepreload + stylesheet）：**1,074,103 B raw / 303,388 B gzip**
+- 全产物 TOTAL：**1,438,417 B raw / 428,510 B gzip**
 - 按依赖分块：`v-element` / `v-vendor` / `v-axios` / `v-mock`
 - 构建时 rolldown 会对 mockjs 内的 direct eval 报警告，这是 mockjs 自带的，不是错误
 

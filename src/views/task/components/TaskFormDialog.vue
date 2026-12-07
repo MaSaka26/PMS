@@ -1,10 +1,9 @@
 <script setup>
 // src/views/task/components/TaskFormDialog.vue
-// 任务新建/编辑弹窗：字段配置驱动，含计划日期、前置任务与优先级。
+// 任务新建/编辑弹窗：含计划日期、前置任务与优先级。
 import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { PRIORITY_ORDER, TASK_STATUS_LABEL } from '@/constants/status'
-import { useFieldStore } from '@/stores/fieldStore'
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
@@ -19,7 +18,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'submit'])
 
-const fieldStore = useFieldStore()
 const formRef = ref(null)
 
 const visible = computed({
@@ -60,9 +58,7 @@ const emptyForm = () => ({
     dueDate: '',
     // 前置任务 id 数组（同项目、无环）
     dependsOn: [],
-    milestoneId: '',
-    // 自定义字段值：{ [fieldId]: value }
-    extra: {}
+    milestoneId: ''
 })
 const form = ref(emptyForm())
 
@@ -88,8 +84,7 @@ const fillForm = (task) => {
         plannedStart: task.plannedStart || task.createdAt || todayStr(),
         dueDate: task.dueDate || '',
         dependsOn: [...(task.dependsOn || [])],
-        milestoneId: task.milestoneId || '',
-        extra: { ...(task.extra || {}) }
+        milestoneId: task.milestoneId || ''
     }
 }
 
@@ -98,7 +93,6 @@ watch(
     ([open]) => {
         if (!open) return
         fillForm(props.task)
-        fieldStore.initFields().catch(() => {})
         nextTick(() => formRef.value?.clearValidate())
     }
 )
@@ -143,21 +137,6 @@ const rules = {
     status: [{ required: true, message: '请选择状态', trigger: 'change' }],
     plannedStart: [{ validator: validatePlannedStart, trigger: 'change' }],
     dueDate: [{ validator: validateDueDate, trigger: 'change' }]
-}
-
-/**
- * 为自定义字段生成校验规则：只有「必填」字段才返回规则，其余返回空数组。
- *
- * @param {object} field 字段配置，含 required / type / label。
- * @returns {Array} Element Plus 表单规则数组。
- */
-const fieldRules = (field) => {
-    if (!field.required) return []
-    return [{
-        required: true,
-        message: `请填写${field.label}`,
-        trigger: field.type === 'text' || field.type === 'textarea' ? 'blur' : 'change'
-    }]
 }
 
 // 创建时间最晚只能选今天（不允许把任务"建在未来"）
@@ -276,26 +255,6 @@ const handleConfirm = async () => {
                     </el-option>
                 </el-select>
             </el-form-item>
-
-            <!-- 自定义字段：由「字段配置」页动态生成 -->
-            <template v-if="fieldStore.enabledTaskFields.length">
-                <el-divider content-position="left">扩展信息</el-divider>
-                <el-form-item v-for="f in fieldStore.enabledTaskFields" :key="f.id" :label="f.label"
-                    :prop="`extra.${f.id}`" :rules="fieldRules(f)">
-                    <el-input v-if="f.type === 'text'" v-model="form.extra[f.id]"
-                        :placeholder="f.description || '请输入'" />
-                    <el-input v-else-if="f.type === 'textarea'" v-model="form.extra[f.id]" type="textarea"
-                        :rows="2" :placeholder="f.description || '请输入'" />
-                    <el-input-number v-else-if="f.type === 'number'" v-model="form.extra[f.id]"
-                        :controls="false" :placeholder="f.description || '请输入数字'" style="width: 100%" />
-                    <el-date-picker v-else-if="f.type === 'date'" v-model="form.extra[f.id]" type="date"
-                        value-format="YYYY-MM-DD" :placeholder="f.description || '选择日期'" style="width: 100%" />
-                    <el-select v-else-if="f.type === 'select'" v-model="form.extra[f.id]" clearable
-                        :placeholder="f.description || '请选择'" style="width: 100%">
-                        <el-option v-for="opt in f.options" :key="opt" :label="opt" :value="opt" />
-                    </el-select>
-                </el-form-item>
-            </template>
         </el-form>
         <template #footer>
             <el-button @click="handleCancel">取消</el-button>

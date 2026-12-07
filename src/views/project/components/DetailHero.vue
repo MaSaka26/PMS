@@ -1,8 +1,8 @@
 <script setup>
 // src/views/project/components/DetailHero.vue
-// 详情头部：返回、项目名/图标/描述、状态主题色与编辑/归档/另存模板等操作按钮。
+// 详情头部：返回、项目名/图标/描述、状态主题色与编辑/归档等操作按钮。
 import { computed } from 'vue'
-import { ArrowLeft, Collection, Edit, Flag, Pointer, RefreshLeft, SwitchButton } from '@element-plus/icons-vue'
+import { ArrowLeft, Edit, Flag, Pointer, RefreshLeft, SwitchButton } from '@element-plus/icons-vue'
 
 const props = defineProps({
     project: { type: Object, required: true },
@@ -14,7 +14,7 @@ const props = defineProps({
     pmName: { type: String, default: '' },
     backLabel: { type: String, default: '返回' }
 })
-defineEmits(['back', 'edit', 'board', 'milestones', 'save-template', 'close', 'reopen'])
+defineEmits(['back', 'edit', 'board', 'milestones', 'close', 'reopen'])
 
 // 与项目看板卡片的状态配色保持一致（card.vue 的 is-* 变量）
 const STATUS_THEMES = {
@@ -68,9 +68,6 @@ const statusTheme = computed(
             </el-button>
             <el-button v-if="!isArchived" :icon="Pointer" @click="$emit('board')">打开任务看板</el-button>
             <el-button :icon="Flag" @click="$emit('milestones')">打开里程碑看板</el-button>
-            <el-button v-if="canManage" :icon="Collection" @click="$emit('save-template')">
-                另存为模板
-            </el-button>
             <el-button v-if="!isArchived && canManage" type="warning" plain :icon="SwitchButton"
                 @click="$emit('close')">
                 关闭并归档

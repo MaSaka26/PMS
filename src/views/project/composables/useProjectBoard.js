@@ -163,21 +163,6 @@ export function useProjectBoard() {
         dialogVisible.value = true
     }
 
-    const templatePickerVisible = ref(false)
-
-    const handleCreateCommand = (command) => {
-        if (command === 'template') {
-            templatePickerVisible.value = true
-            return
-        }
-        openCreate()
-    }
-
-    const handleTemplateApplied = (project) => {
-        templatePickerVisible.value = false
-        if (project?.id) router.push(`/project/${project.id}`)
-    }
-
     const openEdit = (project) => {
         if (!canManage(project)) {
             ElMessage.warning('只有项目负责人或管理员可以编辑项目')
@@ -322,8 +307,8 @@ export function useProjectBoard() {
         dialogVisible,
         editingProject,
         pmLockedTo,
-        templatePickerVisible,
         openDetail,
+        openCreate,
         openEdit,
         removeProject,
         closeProjectHandler,
@@ -331,8 +316,6 @@ export function useProjectBoard() {
         moveHandler,
         handlePageChange,
         handleSearch,
-        handleCreateCommand,
-        handleTemplateApplied,
         submitProject,
         reopenHandler
     }

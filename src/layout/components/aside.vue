@@ -1,12 +1,12 @@
 <script setup>
 // src/layout/components/aside.vue
-// 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/字段/模板/成员）与"我的任务"待办徽标，随路由高亮。
+// 侧栏：一级菜单（项目看板/里程碑/任务看板/我的任务/成员）与"我的任务"待办徽标，随路由高亮。
 import { computed, inject } from 'vue'
 import { useTaskStore } from '@/stores/taskStore'
 
 import { useRoute } from 'vue-router'
 import {
-    Folder, Operation, Document, User,
+    Folder, User,
     MessageBox, Location, Odometer
 } from '@element-plus/icons-vue'
 
@@ -31,8 +31,6 @@ const menus = [
     { path: '/milestone/board', title: '里程碑管理', icon: Location },
     { path: '/task/board', title: '任务管理', icon: Odometer },
     { path: '/mine', title: '我的任务', icon: MessageBox },
-    { path: '/field', title: '字段配置', icon: Operation },
-    { path: '/template', title: '项目模板', icon: Document },
     { path: '/member', title: '成员管理', icon: User },
 ]
 </script>

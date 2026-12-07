@@ -69,8 +69,6 @@ export const defaultData = {
     projects: seedProjects,
     tasks: seedTasks,
     milestones: seedMilestones,
-    fields: [],
-    templates: [],
     members,
     users,
 }

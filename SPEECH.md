@@ -24,7 +24,7 @@
 
 （`#/project/board`，指着三泳道）
 
-"进来是项目看板。三条泳道：置顶、普通、归档。创建项目的入口在这里——项目名称、类型、负责人、成员、起止日期、优先级都是必填骨架，下面还能挂自定义字段。
+"进来是项目看板。三条泳道：置顶、普通、归档。创建项目的入口在这里——项目名称、类型、负责人、成员、起止日期、优先级都是必填骨架。
 
 项目的一个关键设计是**阶段不是手填的**：draft 立项、planning 规划、active 执行、accepting 验收、iterating 收尾，由项目下的任务状态自动推导，而且只进不退。所以你看到的阶段标签和真实进度不会脱节。项目做完可以关闭归档，归档后只读；也可以撤销归档恢复。"
 
@@ -60,17 +60,7 @@
 
 ---
 
-## 5. 字段配置与项目模板：需求变了怎么办（1 分钟）
-
-（`#/field` → `#/template`）
-
-"这是我认为最有意思的部分：**把变化推到配置层，而不是改代码**。字段配置有任务和项目两套命名空间，五种类型：单行文本、多行文本、数字、日期、单选。可以设必填、说明、选项、启停、排序、删除。
-
-项目模板把字段快照、任务清单、相对日期和模板内依赖一起沉淀。下次建同类项目，一键套用，任务清单和依赖都带过来。需求变动时改配置就行，不用发版。"
-
----
-
-## 6. 里程碑看板：阶段刻度怎么画（1.5 分钟）
+## 5. 里程碑看板：阶段刻度怎么画（1.5 分钟）
 
 （`#/milestone/board`，指着按项目分组的泳道）
 
@@ -86,21 +76,21 @@
 
 ---
 
-## 7. 项目详情：把主线收起来（1 分钟）
+## 6. 项目详情：把主线收起来（1 分钟）
 
 （`#/project/board/project_seed_1`）
 
-"回到一个具体项目。详情只有三个 tab：任务、里程碑、成员。项目描述和扩展字段放在 tab 上方，进入页面先看到项目背景；任务 tab 默认展开，任务表和看板是同一份数据，只是不同视角。
+"回到一个具体项目。详情只有三个 tab：任务、里程碑、成员。项目描述放在 tab 上方，进入页面先看到项目背景；任务 tab 默认展开，任务表和看板是同一份数据，只是不同视角。
 
-编辑、另存模板、归档都在头部。"
+编辑和归档都在头部。"
 
 ---
 
-## 8. 收尾数据与技术（30 秒）
+## 7. 收尾数据与技术（30 秒）
 
-"技术上：Vue 3、Vue Router 5 Hash 路由、Pinia 4、Element Plus 2 按需注册 42 个组件、Mock.js + localStorage、Vite 8。构建产物首屏约 304 KB gzip，全站约 450 KB gzip。
+"技术上：Vue 3、Vue Router 5 Hash 路由、Pinia 4、Element Plus 2 按需注册 42 个组件、Mock.js + localStorage、Vite 8。构建产物首屏约 303 KB gzip，全站约 429 KB gzip。
 
-测试 45 条全过，覆盖的是状态机、依赖校验、阶段推导、逾期分级、里程碑汇总这些纯函数。
+测试 43 条全过，覆盖的是状态机、依赖校验、阶段推导、逾期分级、里程碑汇总这些纯函数。
 
 上线前必须补的是服务端：数据搬出 localStorage、服务端签发凭证、接口鉴权和数据库。这个分支的定位就是把业务流程讲清楚，不冒充可协作的生产系统。"
 
@@ -130,13 +120,11 @@ A：localStorage 的 `pm_mock_db`，一人一份，换浏览器就没了，不�
 
 ## 附：字段清单速查（被问到具体字段时看这里）
 
-- **项目**：id、title、type、icon、desc、priority、PM、members[]、startDate、endDate、status、closedAt、events[]、extra{}
-- **任务**：id、projectId、milestoneId、title、desc、priority、status、assignee、createdBy、createdAt、plannedStart、dueDate、dependsOn[]、blocked、blockedReason、events[]、extra{}
+- **项目**：id、title、type、icon、desc、priority、PM、members[]、startDate、endDate、status、closedAt、events[]
+- **任务**：id、projectId、milestoneId、title、desc、priority、status、assignee、createdBy、createdAt、plannedStart、dueDate、dependsOn[]、blocked、blockedReason、events[]
 - **里程碑**：id、projectId、code、title、desc、status（只读推导）、owner、startDate、duration、dueDate、commitment{dueDate, confirmedAt}、commitHashes[]
 - **成员**：id、name、role（admin/pm/member）、position、active；**用户**：id、username、password（明文，演示）、name、role
-- **自定义字段**：id、targetType（task/project）、label、type（text/textarea/number/date/select）、required、options[]、enabled、order
-- **模板**：字段快照 + 任务清单（标题/描述/相对日期/依赖）
 
 ## 附：完整业务流程一句话版
 
-创建项目（立项/配成员）→ 配字段（可选）→ 套模板或手工建任务 → 任务认领 → 执行 → 提交验收 → PM 验收 → 项目阶段自动推进 → 里程碑状态由子任务汇总 → 逾期任务在「我的任务」告警 → 项目关闭归档 → （可选）撤销归档。
+创建项目（立项/配成员）→ 手工建任务 → 任务认领 → 执行 → 提交验收 → PM 验收 → 项目阶段自动推进 → 里程碑状态由子任务汇总 → 逾期任务在「我的任务」告警 → 项目关闭归档 → （可选）撤销归档。

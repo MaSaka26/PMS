@@ -9,8 +9,6 @@ import {
     canEditTask,
     canDeleteTask,
     canReviewTask,
-    canManageFields,
-    canManageTemplates,
     canCreateTask,
     canAssignTask,
     canOperateTask,
@@ -77,15 +75,6 @@ test('验收权限只认管理员和项目负责人', () => {
     // 没有项目时不能验收（防止 project 未加载时误开权限）
     assert.equal(canReviewTask(admin, null), true)
     assert.equal(canReviewTask(pm, null), false)
-})
-
-test('字段与模板权限', () => {
-    assert.equal(canManageFields(admin), true)
-    assert.equal(canManageFields(pm), false)
-    assert.equal(canManageFields(member), false)
-    assert.equal(canManageTemplates(admin), true)
-    assert.equal(canManageTemplates(pm), true)
-    assert.equal(canManageTemplates(member), false)
 })
 
 test('项目可见：管理员全局可见，成员看自己项目', () => {

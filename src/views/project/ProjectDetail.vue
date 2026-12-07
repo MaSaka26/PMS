@@ -1,8 +1,7 @@
 <script setup>
 // src/views/project/ProjectDetail.vue
-// 项目详情总控：任务/里程碑/成员三个 tab，加载项目+任务+里程碑，处理编辑、另存模板、归档与打开任务抽屉。
+// 项目详情总控：任务/里程碑/成员三个 tab，加载项目+任务+里程碑，处理编辑、归档与打开任务抽屉。
 import TaskDrawer from '@/views/task/components/TaskDrawer.vue'
-import TemplateFormDialog from '@/views/template/components/TemplateFormDialog.vue'
 import ProjectFormDialog from './components/ProjectFormDialog.vue'
 import DetailHero from './components/DetailHero.vue'
 import DetailTaskTable from './components/DetailTaskTable.vue'
@@ -22,7 +21,6 @@ const {
     onlyOverdue,
     drawerVisible,
     drawerTaskId,
-    projectExtraRows,
     isArchived,
     canManage,
     memberName,
@@ -40,10 +38,6 @@ const {
     editVisible,
     openEditProject,
     submitProjectEdit,
-    templateFormVisible,
-    templateDraft,
-    openSaveAsTemplate,
-    submitTemplateDraft,
     openTask,
     closeHandler,
     reopenHandler
@@ -66,7 +60,7 @@ const {
                 <DetailHero v-if="project" :project="project" :is-archived="isArchived" :can-manage="canManage"
                     :status-text="statusText" :project-icon="projectIcon" :priority-class="priorityClass"
                     :pm-name="memberName(project.PM)" :back-label="`返回${parentLabel}`" @back="goBack"
-                    @edit="openEditProject" @board="openBoard" @milestones="openMilestoneBoard" @save-template="openSaveAsTemplate"
+                    @edit="openEditProject" @board="openBoard" @milestones="openMilestoneBoard"
                     @close="closeHandler" @reopen="reopenHandler" />
 
                 <!-- 归档横幅 -->
@@ -74,15 +68,6 @@ const {
                     title="该项目已归档，仅可查看。任务、事件与时间线完整保留；需要继续推进请联系项目负责人撤销归档。" />
 
                 <p v-if="project?.desc" class="project-desc">{{ project.desc }}</p>
-
-                <!-- 项目自定义字段 -->
-                <div v-if="projectExtraRows.length" class="project-extra">
-                    <span v-for="row in projectExtraRows" :key="row.id" class="extra-chip">
-                        <span class="extra-label">{{ row.label }}</span>
-                        <span class="extra-value">{{ row.value }}</span>
-                        <span v-if="!row.enabled" class="extra-off">已停用</span>
-                    </span>
-                </div>
 
                 <!-- 标签页 -->
                 <el-tabs v-model="tab" class="detail-tabs">
@@ -107,8 +92,6 @@ const {
             </div>
 
             <TaskDrawer v-model="drawerVisible" :task-id="drawerTaskId" />
-            <TemplateFormDialog v-model="templateFormVisible" :template="templateDraft"
-                @submit="submitTemplateDraft" />
             <ProjectFormDialog v-model="editVisible" :project="project" :pm-locked-to="pmLockedTo"
                 @submit="submitProjectEdit" />
         </template>
@@ -134,41 +117,6 @@ const {
     font-size: 13px;
     line-height: 1.7;
     color: #4b5563;
-}
-
-.project-extra {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 10px 2px 0;
-
-    .extra-chip {
-        display: inline-flex;
-        align-items: baseline;
-        gap: 6px;
-        padding: 5px 10px;
-        font-size: 12px;
-        background: #f8fafc;
-        border: 1px solid #eef2f7;
-        border-radius: 8px;
-    }
-
-    .extra-label {
-        color: #9ca3af;
-    }
-
-    .extra-value {
-        font-weight: 500;
-        color: #1f2430;
-    }
-
-    .extra-off {
-        padding: 0 4px;
-        font-size: 10px;
-        color: #9ca3af;
-        background: #f3f4f6;
-        border-radius: 4px;
-    }
 }
 
 // 标签页
